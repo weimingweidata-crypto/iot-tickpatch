@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>工单系统 V2 · 需求文档</title>
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f4f6fa; --surface:#ffffff; --ink:#1e293b; --ink-2:#475569; --ink-3:#94a3b8;
+    --line:#e2e8f0; --accent:#4f46e5; --accent-soft:#eef2ff; --accent-line:#c7d2fe;
+    --rose:#e11d48; --rose-soft:#fff1f2; --orange:#ea580c; --orange-soft:#fff7ed;
+    --sky:#0284c7; --sky-soft:#f0f9ff; --emerald:#059669; --emerald-soft:#ecfdf5;
+    --amber:#d97706; --amber-soft:#fffbeb; --zinc:#71717a; --zinc-soft:#f4f4f5;
+    --code-bg:#f8fafc; --side-w:248px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:15px/1.75 Inter,-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.86em;background:var(--code-bg);
+    border:1px solid var(--line);border-radius:5px;padding:.1em .4em;color:var(--ink-2)}
+  ::-webkit-scrollbar{width:6px;height:6px}
+  ::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:99px}
+
+  /* ===== 布局 ===== */
+  .layout{display:flex;min-height:100vh}
+  .side{position:fixed;inset:0 auto 0 0;width:var(--side-w);background:var(--surface);
+    border-right:1px solid var(--line);display:flex;flex-direction:column;z-index:40;overflow-y:auto}
+  .main{flex:1;margin-left:var(--side-w);padding:32px 40px 80px;min-width:0}
+  .col{max-width:920px;margin:0 auto}
+
+  /* ===== 侧边栏 ===== */
+  .brand{display:flex;gap:10px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+  .brand .logo{width:34px;height:34px;border-radius:9px;flex:none;
+    background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;display:flex;align-items:center;justify-content:center}
+  .brand b{font-size:13.5px;letter-spacing:-.01em}
+  .brand small{display:block;font-size:11px;color:var(--ink-3)}
+  .doc-switch{padding:12px 12px 4px;display:grid;gap:6px}
+  .doc-switch a{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:9px;font-size:12.5px;font-weight:600;color:var(--ink-2);border:1px solid transparent}
+  .doc-switch a:hover{background:var(--accent-soft);text-decoration:none;color:var(--accent)}
+  .doc-switch a.this{background:var(--accent-soft);color:var(--accent);border-color:var(--accent-line)}
+  .doc-switch .ico{width:16px;height:16px;flex:none;opacity:.85}
+  .toc{padding:10px 12px 24px;flex:1}
+  .toc .cap{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--ink-3);padding:6px 10px}
+  .toc a{display:block;padding:6px 10px;border-radius:8px;font-size:13px;color:var(--ink-2);border-left:2px solid transparent}
+  .toc a:hover{background:var(--accent-soft);text-decoration:none}
+  .toc a.on{color:var(--accent);background:var(--accent-soft);border-left-color:var(--accent);font-weight:600}
+  .foot-note{padding:12px 16px;border-top:1px solid var(--line);font-size:11px;color:var(--ink-3);line-height:1.6}
+
+  /* ===== 顶部与章节 ===== */
+  .hero{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:28px 30px;margin-bottom:24px}
+  .hero .kicker{font-size:12px;font-weight:700;letter-spacing:.12em;color:var(--accent);text-transform:uppercase}
+  .hero h1{margin:6px 0 10px;font-size:26px;line-height:1.3;letter-spacing:-.02em;font-weight:800}
+  .hero p{margin:0;color:var(--ink-2);max-width:64ch}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;border:1px solid var(--line);background:var(--code-bg);color:var(--ink-2)}
+  .chip.dot::before{content:"";width:7px;height:7px;border-radius:99px;background:var(--ink-3)}
+  .chip.dot.draft::before{background:var(--amber)}
+  .chip.dot.ok::before{background:var(--emerald)}
+
+  section{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:26px 30px;margin-bottom:22px;scroll-margin-top:16px}
+  section>h2{display:flex;align-items:baseline;gap:12px;margin:0 0 6px;font-size:19px;letter-spacing:-.01em;font-weight:800}
+  section>h2 .no{color:var(--accent);font-size:14px;font-weight:800}
+  section>.lead{margin:0 0 18px;color:var(--ink-2)}
+  h3{margin:22px 0 10px;font-size:15.5px;font-weight:700;display:flex;align-items:center;gap:8px}
+  h3:first-of-type{margin-top:6px}
+  h4{margin:16px 0 6px;font-size:13.5px;font-weight:700;color:var(--ink)}
+  .rule{border:0;border-top:1px dashed var(--line);margin:20px 0}
+
+  /* ===== 卡片网格 ===== */
+  .grid{display:grid;gap:14px}
+  .g2{grid-template-columns:repeat(2,1fr)}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .card{border:1px solid var(--line);border-radius:13px;padding:16px 18px;background:var(--surface)}
+  .card .cap{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .card p{margin:0;font-size:13.5px;color:var(--ink-2)}
+  .card ul{margin:6px 0 0;padding-left:18px;font-size:13.5px;color:var(--ink-2)}
+  .card ul li::marker{color:var(--accent)}
+
+  /* ===== 徽章 ===== */
+  .b{display:inline-flex;align-items:center;font-size:11px;font-weight:700;padding:2px 9px;border-radius:99px;border:1px solid;white-space:nowrap}
+  .b.id{background:var(--accent-soft);color:var(--accent);border-color:var(--accent-line);font-family:ui-monospace,Menlo,monospace;font-size:10.5px}
+  .b.p1{background:var(--rose-soft);color:var(--rose);border-color:#fecdd3}
+  .b.p2{background:var(--orange-soft);color:var(--orange);border-color:#fed7aa}
+  .b.ok{background:var(--emerald-soft);color:var(--emerald);border-color:#a7f3d0}
+  .b.info{background:var(--sky-soft);color:var(--sky);border-color:#bae6fd}
+  .b.warn{background:var(--amber-soft);color:var(--amber);border-color:#fde68a}
+  .b.z{background:var(--zinc-soft);color:var(--zinc);border-color:#e4e4e7}
+
+  /* ===== FR 列表 ===== */
+  .fr{display:flex;gap:12px;padding:11px 0;border-top:1px dashed var(--line);align-items:baseline}
+  .fr:first-child{border-top:0}
+  .fr .b{margin-top:2px}
+  .fr p{margin:0;flex:1;font-size:14px}
+  .fr p em{font-style:normal;color:var(--ink-3);font-size:12.5px}
+
+  /* ===== 表格 ===== */
+  .tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;background:var(--surface)}
+  th{background:var(--code-bg);text-align:left;font-weight:700;color:var(--ink-2);padding:9px 14px;white-space:nowrap;border-bottom:1px solid var(--line)}
+  td{padding:9px 14px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--ink-2)}
+  tr:last-child td{border-bottom:0}
+  td b{color:var(--ink)}
+
+  /* ===== 概念关系图（§1）===== */
+  .concepts{display:flex;align-items:stretch;gap:0;flex-wrap:wrap;margin:8px 0 4px}
+  .concept{flex:1;min-width:120px;border:1.5px solid var(--accent-line);background:var(--accent-soft);border-radius:12px;padding:10px 14px;text-align:center}
+  .concept b{display:block;font-size:14px;color:var(--accent)}
+  .concept small{font-size:11px;color:var(--ink-3)}
+  .concept-link{display:flex;align-items:center;justify-content:center;min-width:34px;color:var(--ink-3);font-size:16px;font-weight:700;position:relative}
+  .concept-link span{font-size:9.5px;font-weight:600;color:var(--ink-3);position:absolute;top:-2px;white-space:nowrap}
+
+  /* ===== 业务架构图 ===== */
+  .arch{display:grid;gap:10px;margin:14px 0 6px}
+  .layer{border:1.5px solid var(--line);border-radius:13px;padding:12px 14px;background:var(--surface)}
+  .layer .tag{font-size:10.5px;font-weight:800;letter-spacing:.1em;color:var(--ink-3);text-transform:uppercase;margin-bottom:8px}
+  .boxes{display:flex;gap:8px;flex-wrap:wrap}
+  .box{border:1px solid var(--accent-line);background:var(--accent-soft);color:var(--accent);
+    border-radius:9px;padding:6px 12px;font-size:12.5px;font-weight:600}
+  .box small{font-weight:500;font-size:11px;opacity:.8}
+  .box.sub{border-color:var(--line);background:var(--code-bg);color:var(--ink-2)}
+  .box.ext{border-style:dashed;border-color:#fcd34d;background:var(--amber-soft);color:#92400e}
+  .box.wecom{border-color:#a7f3d0;background:var(--emerald-soft);color:#047857}
+  .arrow{display:block;text-align:center;color:var(--ink-3);font-size:12px;line-height:1.3;margin:-3px 0}
+  .box.agent{border:2px solid var(--rose);background:var(--rose-soft);color:var(--rose);box-shadow:0 0 0 3px #ffe4e6}
+  .box.agent small{opacity:1;font-weight:600}
+  .b.new{background:var(--rose);color:#fff;border-color:var(--rose)}
+  .b.agent{background:var(--rose-soft);color:var(--rose);border-color:#fecdd3}
+  .card.agent{border:1.5px solid #fecdd3;background:linear-gradient(180deg,#fff1f2,#ffffff 75%)}
+  .why-agent{border:1.5px solid #fecdd3;background:var(--rose-soft);border-radius:13px;padding:14px 18px;margin:14px 0 0}
+  .why-agent .t{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800;color:var(--rose);margin-bottom:4px}
+  .why-agent p{margin:0;font-size:13.5px;color:var(--ink-2)}
+  .why-agent ol{margin:8px 0 0;padding-left:20px;font-size:13.5px;color:var(--ink-2)}
+  .why-agent ol li::marker{color:var(--rose);font-weight:800}
+  .hl-blue{background:#e0f2fe;color:#0369a1;border-radius:4px;padding:0 4px;font-weight:600}
+  /* 重点用户故事：红色左边条 + 红色标题栏 + 实心红序号 */
+  .us.hl{border:1.5px solid #fecdd3;border-left:4px solid var(--rose);box-shadow:0 0 0 3px #fff1f2}
+  .us.hl .us-head{background:linear-gradient(90deg,#ffe4e6,#fff1f2 65%,#fffafa);border-bottom-color:#fecdd3}
+  .us.hl .us-head b{color:var(--rose)}
+  .us.hl .gw li::before{background:var(--rose);color:#fff}
+  .fr.is-new{background:linear-gradient(90deg,#fff1f2,rgba(255,241,242,0) 75%);border-radius:8px}
+  .decision.pending{border-left-color:var(--amber);background:var(--amber-soft)}
+  .decision.pending b{color:#92400e}
+  .decision.pending .opts{margin:6px 0 0;font-size:12.5px;color:var(--ink-2);line-height:1.7}
+  .decision.pending .opts .opt{padding:3px 0;border-top:1px dashed #fde68a}
+  .decision.pending .opts .opt:first-child{border-top:0}
+  .decision.pending .opts .opt::before{content:"▸";color:var(--amber);font-weight:700;margin-right:6px}
+  .decision.pending .opts b{display:inline;align-items:baseline;margin:0;font-size:inherit;color:var(--ink)}
+  .decision.pending .opts .rec{color:var(--amber)}
+
+  /* ===== 用户故事 ===== */
+  .us{border:1px solid var(--line);border-radius:13px;overflow:hidden;margin-bottom:14px}
+  .us-head{display:flex;align-items:center;gap:10px;padding:12px 18px;background:var(--code-bg);border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .us-head b{font-size:14.5px}
+  .us-head .why{margin-left:auto;font-size:11.5px;color:var(--ink-3)}
+  .us-body{padding:14px 18px}
+  .us-body p{margin:0 0 8px;font-size:14px;color:var(--ink-2)}
+  .gw{margin:10px 0 0;padding:0;list-style:none;counter-reset:gwt}
+  .gw li{counter-increment:gwt;position:relative;padding:8px 0 8px 34px;font-size:13.5px;color:var(--ink-2);border-top:1px dashed var(--line)}
+  .gw li::before{content:counter(gwt);position:absolute;left:0;top:9px;width:22px;height:22px;border-radius:7px;
+    background:var(--accent-soft);color:var(--accent);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .gw b{color:var(--ink)}
+  .test{margin-top:10px;padding:9px 12px;background:var(--sky-soft);border:1px solid #bae6fd;border-radius:9px;font-size:12.5px;color:#075985}
+
+  /* ===== 决策卡 ===== */
+  .decision{border-left:3px solid var(--emerald);background:var(--emerald-soft);border-radius:0 12px 12px 0;padding:13px 16px;margin-bottom:12px}
+  .decision b{display:flex;gap:8px;align-items:center;font-size:13.5px;margin-bottom:4px}
+  .decision p{margin:0;font-size:13px;color:var(--ink-2)}
+
+  /* ===== 警示 ===== */
+  .notice{display:flex;gap:10px;border:1px solid #fde68a;background:var(--amber-soft);border-radius:12px;padding:12px 15px;font-size:13px;color:#92400e;margin:14px 0}
+  .notice svg{flex:none;margin-top:2px}
+
+  footer{color:var(--ink-3);font-size:12px;padding:10px 4px 0;text-align:center}
+
+  /* ===== 移动端 ===== */
+  .side-toggle{display:none}
+  @media (max-width:900px){
+    .main{margin-left:0;padding:20px 18px 60px}
+    .side{transform:translateX(-100%);transition:.25s;width:280px}
+    .side.open{transform:none;box-shadow:0 0 40px rgba(15,23,42,.18)}
+    .side-toggle{display:flex;position:fixed;top:12px;right:14px;z-index:50;width:40px;height:40px;border-radius:11px;
+      background:var(--surface);border:1px solid var(--line);align-items:center;justify-content:center;color:var(--ink-2);cursor:pointer}
+    .g2,.g3{grid-template-columns:1fr}
+    .concept-link{min-width:100%;height:26px}
+    .hero{padding:22px 20px}
+    section{padding:20px 18px}
+  }
+  @media print{.side{display:none}.main{margin:0}}
+</style>
+</head>
+<body>
+<button aria-label="打开目录" class="side-toggle" onclick="document.querySelector('.side').classList.toggle('open')">
+  <svg fill="none" height="18" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="18"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+</button>
+
+<div class="layout">
+  <!-- ============ 侧边栏：文档导航 + 目录 ============ -->
+  <aside class="side">
+    <div class="brand">
+      <div class="logo"><svg fill="none" height="17" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" width="17"><path d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div><b>TickPatch</b><small>工单系统 V2 设计文档</small></div>
+    </div>
+    <nav class="doc-switch">
+      <a class="this" href="#"><svg class="ico" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12h6m-6 4h6M9 8h6M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z"/></svg>需求文档<span class="b z" style="margin-left:auto">本页</span></a>
+      <a href="架构设计_001_领域模型与总体设计.html"><svg class="ico" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>架构设计与领域模型</a>
+    </nav>
+    <nav class="toc" id="toc">
+      <div class="cap">本文目录</div>
+      <a href="#s1">1 · 总述：这一期做什么</a>
+      <a href="#s2">2 · 用户故事与验收场景</a>
+      <a href="#s3">3 · 功能需求（按领域维度）</a>
+      <a href="#s3-1">　3.1 工单</a>
+      <a href="#s3-2">　3.2 人员对接</a>
+      <a href="#s3-3">　3.3 消息通知</a>
+      <a href="#s3-4">　3.4 数据与安全</a>
+      <a href="#s3-5">　3.5 企微机器人交互</a>
+      <a href="#s3-6">　3.6 状态流转配置</a>
+      <a href="#s3-7">　3.7 Agent- MCP 接入（本期重点）</a>
+      <a href="#s3-8">　3.8 项目与标签选人体系</a>
+      <a href="#s3-9">　3.9 甘特图</a>
+      <a href="#s3-10">　3.10 多维度统计看板</a>
+      <a href="#s4">4 · 边界情况</a>
+      <a href="#s5">5 · 验收指标</a>
+      <a href="#s6">6 · 决策记录</a>
+      <a href="#s7">7 · 假设与默认值</a>
+      <a href="#s8">8 · 外部依赖（实测）</a>
+      <a href="#s9">9 · 范围外</a>
+      <a href="#s10">10 · 备注：概念拉齐</a>
+    </nav>
+    <div class="foot-note">源自 docs/specs/001-subticket-staff-notify/spec.md<br>评审通过后冻结为 V1.0</div>
+  </aside>
+
+  <!-- ============ 主内容 ============ -->
+  <main class="main"><div class="col">
+
+    <header class="hero">
+      <div class="kicker">TickPatch · Feature 001</div>
+      <h1>工单原子化管理、员工系统对接、企微消息通知与 MCP 接入</h1>
+      <p>本文回答「这一期做什么、做到什么程度算完成」。现有工单原型支持缺陷 / 需求 / 任务 / 优化建议四类工单与多人协作流转；本期在此基础上增加五块能力：<b>工单原子化管理与自由组合</b>、<b>经办人来自真实员工目录</b>、<b>企微通知与机器人命令交互</b>、<b>按项目的状态流转配置</b>、<b>面向 AI 客户端的 MCP 接入</b>。领域概念的关系与类结构设计见姊妹篇《架构设计与领域模型》。</p>
+      <div class="meta">
+        <span class="chip dot draft">状态 · Draft 待团队评审</span>
+        <span class="chip">2026-11-24 创建 · 2026-11-25 更新</span>
+        <span class="chip dot ok">决策 Q1–Q7 已拍板</span>
+        <span class="chip">评审对象 · 产品 / 前后端 / 测试</span>
+      </div>
+    </header>
+
+    <!-- ==================== 1 总述 ==================== -->
+    <section id="s1">
+      <h2><span class="no">01</span>总述：这一期做什么</h2>
+      <p class="lead">先说结论，再展开细节。本期交付五件事，它们共用一条主线：让工单实现「原子化、自由组合、精准触达」，并让 Agent 像人一样直接使用系统。</p>
+
+      <div class="grid g2">
+        <div class="card">
+          <div class="cap"><span class="b p1">能力一</span><b style="font-size:14px">工单原子化与组合</b></div>
+          <p>工单的创建、指派与流转；复杂的业务场景可拆解为多个<b>原子工单</b>——独立编号、独立经办人，通过父子关系自由组合，实现跨端、跨团队的柔性协作。父工单存在未完成原子项时，禁止流转为已解决（拦截式）。</p>
+        </div>
+        <div class="card">
+          <div class="cap"><span class="b p1">能力二</span><b style="font-size:14px">员工对接</b></div>
+          <p>人员不再用内置假数据：经办人、报告人来自员工信息服务的真实员工，支持按姓名 / 登录名 / 部门搜索，默认只看在职；本地只保留角色与标签两类自有信息。</p>
+        </div>
+        <div class="card">
+          <div class="cap"><span class="b p1">能力三</span><b style="font-size:14px">企微通知与机器人</b></div>
+          <p>指派与状态变更时，通过企微机器人「极简2号」把通知卡片发到相关人的企业微信，卡片可点开直达工单；私聊里还能用命令查询（bug list）与发起新建（bug new 表单）。通知失败不影响工单操作，全部可追溯、不重复。</p>
+        </div>
+        <div class="card">
+          <div class="cap"><span class="b p1">能力四</span><b style="font-size:14px">状态流转配置</b></div>
+          <p>管理员按项目配置流程：每个状态节点可启用 / 停用，可指定该环节的处理人。配置与拦截式联动、指派即受理、超时自动关闭协同生效，全部服务端持久化。</p>
+        </div>
+        <div class="card agent">
+          <div class="cap"><span class="b new">能力五 · 本期重点</span><b style="font-size:14px">Agent- MCP 接入</b></div>
+          <p>系统统一提供一个 MCP Server。开发者在 Claude Code / Codex 里连上它，就能直接拉取指派给自己的工单、读全上下文、处理并回写结果，<b>不需要自己创建 Agent，也不需要管理令牌</b>。MCP 与 Web 界面走同一套服务端能力，人与 AI 客户端走同一条路，使用上的鸿沟从设计上抹平。</p>
+        </div>
+      </div>
+
+      <h3>业务架构总览</h3>
+      <p style="font-size:13.5px;color:var(--ink-2);margin:4px 0 10px">从上往下四个层次：人从哪里用（渠道）→ 系统提供什么（业务能力）→ 能力由哪些概念组合而成（领域模型）→ 与谁协作（外部服务）。所有需求都落在这一张图上。</p>
+      <div class="arch">
+        <div class="layer">
+          <div class="tag">渠道层 · 谁在用</div>
+          <div class="boxes">
+            <span class="box sub">Web 工作台 <small>列表 · 详情 · 统计 · 项目 / 成员配置</small></span>
+            <span class="box wecom">企微机器人「极简2号」 <small>通知卡片 · bug list 查询 · bug new 建单</small></span>
+            <span class="box agent">Agent- MCP 接入 <small>系统统一提供 MCP Server · Claude Code / Codex · 拉取 · 处理 · 回写</small></span>
+          </div>
+        </div>
+        <span class="arrow">▼ 三个渠道背后是同一套服务端能力（Web 与 MCP 走接口，机器人走命令声明）</span>
+        <div class="layer">
+          <div class="tag">业务能力层 · 提供什么</div>
+          <div class="boxes">
+            <span class="box">工单（Bug）管理 <small>创建 · 指派 · 流转 · 拆分工单</small></span>
+            <span class="box">人员与权限 <small>员工对接 · 角色矩阵</small></span>
+            <span class="box">项目与流程 <small>状态流转配置 · 流程编排</small></span>
+          </div>
+        </div>
+        <span class="arrow">▼ 能力由五个领域概念的组合实现</span>
+        <div class="layer">
+          <div class="tag">领域概念层 · 原子组合与自由编排</div>
+          <div class="concepts" style="margin:2px 0 0">
+            <div class="concept"><b>人员</b><small>员工目录 · 在职状态</small></div>
+            <div class="concept-link"><span>角色 / 标签</span>⇄</div>
+            <div class="concept"><b>角色</b><small>权限矩阵依据</small></div>
+            <div class="concept-link"><span>成员 · 权限</span>⇄</div>
+            <div class="concept"><b>项目</b><small>编号前缀 · 流程节点</small></div>
+            <div class="concept-link"><span>挂载 / 拆解 / 组合</span>⇄</div>
+            <div class="concept"><b>工单</b><small>原子单位 · 自由组合</small></div>
+            <div class="concept-link"><span>事件 → 收件人</span>⇄</div>
+            <div class="concept"><b>通知</b><small>企微卡片 · 台账</small></div>
+          </div>
+        </div>
+        <span class="arrow">▼ 经适配器隔离接入，凭据只在服务端（FR-023）</span>
+        <div class="layer">
+          <div class="tag">外部服务层 · 与谁协作</div>
+          <div class="boxes">
+            <span class="box ext">员工信息服务 <small>只读 · Basic 凭据</small></span>
+            <span class="box ext">Hermes 推送 + 命令平台 <small>Bearer · 幂等键 · 命令声明</small></span>
+            <span class="box wecom">企业微信 <small>卡片触达 · 私聊会话</small></span>
+          </div>
+        </div>
+      </div>
+      <p style="font-size:12.5px;color:var(--ink-3);margin-top:10px">组合关系的完整矩阵与联动走查，见《架构设计与领域模型》§2–§3；机器人交互见 §2 US-7 与 §3.5，状态流转配置见 §3.6，MCP 接入见 §2 US-8~9 与 §3.7。</p>
+
+      <div class="why-agent">
+        <div class="t"><span class="b new">为什么把 MCP 接入定为一等渠道</span></div>
+        <p>让 Agent 来拉取和处理工单，不是为了炫技，而是因为「接口先行」同时解决了三个问题：</p>
+        <ol>
+          <li><b>抹平使用鸿沟</b>：开发者不必在网页和终端之间手工搬运工单信息，Agent 直接读单、处理、回写，结果与人工操作完全一致。</li>
+          <li><b>结果一致</b>：Agent 的每一步都走与人工相同的规则和校验，留下的记录也相同，时间轴照常可见、通知照常发出。</li>
+          <li><b>能力可复用</b>：界面能做的接口都能做，以后接入其他工具不必再补接口。</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ==================== 2 用户故事 ==================== -->
+    <section id="s2">
+      <h2><span class="no">02</span>用户故事与验收场景</h2>
+      <p class="lead">九个故事按价值排序，P1 是本期主线，P2 建立在前者之上；每个故事都可以独立验收。</p>
+
+      <div class="us">
+        <div class="us-head"><span class="b id">US-1</span><span class="b p1">P1</span><b>把工单拆成原子工单</b><span class="why">本期最核心的新能力</span></div>
+        <div class="us-body">
+          <p>作为报告人或经办人，我希望在一张工单下创建原子工单，把需要多人、多端配合的大问题拆成可独立指派、独立流转的小任务，同时它们仍归属同一个父工单。</p>
+          <ul class="gw">
+            <li>我是有权限成员（管理员 / 父工单报告人或经办人），在详情页点「新建工单」填写并提交，工单带独立编号出现，项目与父工单相同，类型 / 环境 / 版本号默认沿用（提交前可改）。</li>
+            <li>我是无权限成员，打开详情页，「新建工单」不可用并提示原因。</li>
+            <li>父工单下已有 3 张原子工单，查看列表，原子工单缩进显示在父工单下，可展开 / 折叠。</li>
+            <li>打开原子工单的详情，顶部显示父工单编号与标题，可点击跳转。</li>
+          </ul>
+          <div class="test">独立验证：打开未关闭工单 → 新建工单 → 列表与详情两处可见。仅实现本条即可演示。</div>
+        </div>
+      </div>
+
+      <div class="us">
+        <div class="us-head"><span class="b id">US-2</span><span class="b p2">P2</span><b>一眼掌握父工单整体进度</b><span class="why">依赖 US-1，独立验收</span></div>
+        <div class="us-body">
+          <p>作为父工单的报告人或经办人，我希望看到原子项的完成情况，避免父工单在还有子任务未完成时被关闭。</p>
+          <ul class="gw">
+            <li>3 张原子工单关闭了 2 张，查看父工单详情，显示「原子项 2/3 已关闭」及未关闭清单。</li>
+            <li>存在未关闭的原子工单，尝试把父工单流转为已解决 / 已关闭，被拦截并说明原因（联动规则见 FR-008）。</li>
+            <li>未被拆解的工单，不显示进度汇总，其余表现不变。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="us">
+        <div class="us-head"><span class="b id">US-3</span><span class="b p1">P1</span><b>用真实员工作为经办人和报告人</b><span class="why">通知能力的前置条件</span></div>
+        <div class="us-body">
+          <p>作为工单创建者，我希望指派时直接搜索公司员工系统里的真实同事——这样通知才能送达企业微信，人员信息也无需重复维护。</p>
+          <ul class="gw">
+            <li>员工系统可访问，按姓名 / 登录名 / 部门搜索，返回在职员工，每条带部门与职务。</li>
+            <li>两名员工同名，选择其一，工单记录唯一身份，不混淆。</li>
+            <li>某员工已离职，选择器默认不展示。</li>
+            <li>员工系统暂时不可访问，仍可使用最近一次同步名单，并提示「缓存数据」。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="us">
+        <div class="us-head"><span class="b id">US-4</span><span class="b p1">P1</span><b>关键事件自动通知到企业微信</b><span class="why">让工单流转真正跑起来</span></div>
+        <div class="us-body">
+          <p>作为经办人或报告人，我希望工单指派给我、或我提的工单被解决 / 关闭时，企微里收到带「查看详情」按钮的卡片，点开就是这张工单。</p>
+          <ul class="gw">
+            <li>创建工单并指派，创建成功，每位经办人收到卡片（编号 / 标题 / 项目 / 主负责人 / 截止日期 / 查看详情）。</li>
+            <li>改派工单，只通知新增经办人，未变化的人不收通知。</li>
+            <li>我是报告人且非经办人，工单被解决 / 关闭，我收到状态变更卡片。</li>
+            <li>批量分发成功，每张工单新增经办人各收一条、内容对应各自工单。</li>
+            <li>同一事件通知失败后重试成功，收件人只收到一条，不重复。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="us">
+        <div class="us-head"><span class="b id">US-5</span><span class="b p2">P2</span><b>通知结果可见、失败可追溯</b><span class="why">外部限制决定失败是常态</span></div>
+        <div class="us-body">
+          <p>作为操作人，我希望知道通知是否发出；作为管理员，推送失败时能查到原因，而不是工单悄悄「无人知晓」。</p>
+          <ul class="gw">
+            <li>某收件人无法接收推送，工单操作完成，操作成功，时间轴记录「已通知 X 人，失败 Y 人」及原因。</li>
+            <li>通知服务不可用，完成一次指派，指派成功，通知记录「待重试」并稍后自动重试。</li>
+            <li>管理员查看通知记录，可见每位收件人的状态、时间与外部请求编号。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="us">
+        <div class="us-head"><span class="b id">US-6</span><span class="b p1">P1</span><b>团队共享同一份工单数据</b><span class="why">通知成立的前提（现状刷新即丢）</span></div>
+        <div class="us-body">
+          <p>作为团队成员，我希望刷新或换电脑后数据仍在，同事打开通知里的链接看到的是同一张工单、同一个状态。</p>
+          <ul class="gw">
+            <li>创建了工单，刷新 / 重开系统，工单、原子组合关系、经办人、历史完整保留。</li>
+            <li>A 刚把工单流转为已解决，B 打开同一张工单，看到最新状态与 A 的操作记录。</li>
+            <li>两人几乎同时修改同一工单，后提交者得到冲突提示，不静默覆盖。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="us hl">
+        <div class="us-head"><span class="b id">US-7</span><span class="b p2">P2</span><b>在企微里动嘴：查单、建单</b><span class="b new">重点</span><span class="why">命令平台已上线（2026-11-24 实测）</span></div>
+        <div class="us-body">
+          <p>作为团队成员，我希望在企微私聊里发个命令就能查工单、发起新建，不用专门打开网页。</p>
+          <ul class="gw">
+            <li>我在企微私聊机器人，发送 bug list，返回未关闭工单卡片列表，可按项目 / 状态过滤。</li>
+            <li>我发送 bug new，机器人下发新建表单（项目 · 标题 · 描述 · 优先级 · 指派，限时有效），提交后生成与 Web 端完全一致的工单（编号 / 事件 / 通知齐备）。</li>
+            <li>我是调用命令的员工，权限判定与 Web 端一致，无权限时返回原因而非静默失败。</li>
+          </ul>
+          <div class="test">独立验证：手机企微私聊完成一次查询与一次建单，工单在 Web 端可见、通知正常发出。</div>
+        </div>
+      </div>
+      <div class="us hl">
+        <div class="us-head"><span class="b id">US-8</span><span class="b p1">P1</span><b>让 Agent 直接拉取并处理我的工单</b><span class="b new">重点</span><span class="why">本期重点：抹平人与机器的使用鸿沟</span></div>
+        <div class="us-body">
+          <p>作为经办人（开发者），我希望让我的 coding agent（Claude Code / Codex）通过系统提供的 MCP Server 直接拉取分配给我的工单、读全上下文，处理完把结果写回，而不是在网页和终端之间手工搬运信息；我不需要为它创建账号或配置令牌。</p>
+          <ul class="gw">
+            <li>我在终端里让 Agent「看看我今天要处理的工单」，它列出指派给我的未关闭工单（编号、标题、优先级、截止日期）。</li>
+            <li>我让它「领一个没人处理的活」，它认领成功并开始处理；同事的 Agent 同时想认领同一张，被告知已被认领。</li>
+            <li>我让它处理 APP-102，它一次调用读到完整上下文：描述、原子项及各自状态、父级、历史记录，以及当前可以执行的动作。</li>
+            <li>处理过程中它把工单置为处理中并追加进展说明；完成后提交解决说明与产出物链接（如合并请求）。</li>
+            <li>以上每一步在 Web 端时间轴同步可见，标注为「由我（张三）通过 MCP 客户端执行」，相关通知照常发出。</li>
+            <li>它尝试不被允许的操作（如关闭工单），得到明确拒绝与原因，并如实向我汇报。</li>
+          </ul>
+          <div class="test">独立验证：全新环境添加 MCP Server 配置、完成一次授权 → Agent 在 5 分钟内完成一次「拉取 → 处理 → 回写」。</div>
+        </div>
+      </div>
+
+      <div class="us">
+        <div class="us-head"><span class="b id">US-9</span><span class="b p1">P1</span><b>Agent 的操作可控、可查、可止损</b><span class="why">没有信任就没有自动化</span></div>
+        <div class="us-body">
+          <p>作为工单的负责人和系统管理员，我希望清楚知道是谁、通过哪个 MCP 客户端、做了什么，并且能随时叫停——而这些不需要员工自己去创建 Agent 或管理令牌。</p>
+          <ul class="gw">
+            <li><b>我不需要创建 Agent，也不用生成或保管任何令牌</b>：在 Claude Code / Codex 里添加公司的 MCP Server，<mark class="hl-blue">首次连接完成一次统一身份授权，系统就自动识别为我本人。</mark></li>
+            <li>通过 MCP 执行的操作，权限与我本人完全一致：我不能关闭的工单，它也不能；MCP 工具集里没有「关闭工单」这个工具。</li>
+            <li>两个 Agent 同时处理同一张工单，只有一个成功，另一个得到冲突提示，数据不乱。</li>
+            <li>Agent 重复提交同一操作（网络重试、循环出错），工单、事件、通知都不重复。</li>
+            <li>管理员可以按人统一开通或停用 MCP 访问，停用立即生效；在时间轴与操作记录中，能按人、按客户端、按时间查出全部通过 MCP 执行的操作。</li>
+            <li>同事离职后，他的 MCP 访问自动失效，不需要任何人手工处理。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3 功能需求 ==================== -->
+    <section id="s3">
+      <h2><span class="no">03</span>功能需求（按领域维度）</h2>
+      <p class="lead">51 条需求按十个领域分组，其中 3.7「MCP 接入」为本期新增重点（标红），3.8–3.10 补充了「极简低门槛选人体系」、甘特图与多维度统计看板需求。</p>
+
+      <h3 id="s3-1" style="scroll-margin-top:16px"><span class="b p1">3.1 工单原子化与自由组合</span></h3>
+      <div>
+        <div class="fr"><span class="b id">FR-001</span><p>允许为一张未关闭的工单创建原子工单：原子工单拥有独立编号，并记录其父工单。</p></div>
+        <div class="fr"><span class="b id">FR-002</span><p>创建原子工单时默认带入父工单的所属项目（不可修改）、类型、环境与版本号（可修改）。</p></div>
+        <div class="fr"><span class="b id">FR-003</span><p>仅允许管理员、父工单的报告人或经办人发起原子拆解；其他人不可用并能看到原因。</p></div>
+        <div class="fr"><span class="b id">FR-004</span><p>工单列表以树形展示原子组合关系，支持展开 / 折叠，并提供「只看根工单」的筛选。</p></div>
+        <div class="fr"><span class="b id">FR-005</span><p>工单详情展示关联的原子项列表（编号、标题、状态、主负责人）；子项详情展示父级入口，可点击跳转。</p></div>
+        <div class="fr"><span class="b id">FR-006</span><p>支持将原子工单移出组合，以及将独立工单挂靠到现有工单下形成组合。</p></div>
+        <div class="fr"><span class="b id">FR-007</span><p>拒绝产生循环引用的原子组合，层级深度不超过 3 层。</p></div>
+        <div class="fr"><span class="b id">FR-008</span><p>组合联动采用<b>拦截式</b>：父工单存在未完成原子项时不能流转为「已解决 / 已关闭」并提示先处理关联工单；原子项状态变化不自动同步至父级。<em>（决策 Q1=A）</em></p></div>
+      </div>
+
+      <h3 id="s3-2" style="scroll-margin-top:16px"><span class="b info">3.2 人员对接</span></h3>
+      <div>
+        <div class="fr"><span class="b id">FR-009</span><p>以员工系统作为人员唯一来源：经办人与报告人必须是真实员工，以员工唯一标识区分同名。</p></div>
+        <div class="fr"><span class="b id">FR-010</span><p>经办人选择器支持按姓名、登录名、部门搜索，默认仅展示在职员工，每条结果显示部门与职务。</p></div>
+        <div class="fr"><span class="b id">FR-011</span><p>员工系统不可用时使用最近一次同步的名单，并明确提示当前为缓存数据。</p></div>
+        <div class="fr"><span class="b id">FR-012</span><p>保留工单系统本地维护的角色与标签，员工系统数据更新后仍与之正确关联。</p></div>
+      </div>
+
+      <h3 id="s3-3" style="scroll-margin-top:16px"><span class="b warn">3.3 消息通知</span></h3>
+      <div>
+        <div class="fr"><span class="b id">FR-013</span><p>工单被指派（新建指派、改派、批量分发）时，向新增经办人发送通知卡片。</p></div>
+        <div class="fr"><span class="b id">FR-014</span><p>工单流转为「已解决 / 已关闭」时，向报告人发送状态变更通知（报告人也是经办人时只发一条）。</p></div>
+        <div class="fr"><span class="b id">FR-015</span><p>本期通知范围仅限指派与状态变更；临期、逾期等定时提醒不在本期。<em>（决策 Q2=A）</em></p></div>
+        <div class="fr"><span class="b id">FR-016</span><p>通知卡片包含工单编号、标题、所属项目、主负责人、截止日期，以及直达该工单详情的入口。</p></div>
+        <div class="fr"><span class="b id">FR-017</span><p>同一事件对同一收件人只送达一条通知，重试不产生重复消息。</p></div>
+        <div class="fr"><span class="b id">FR-018</span><p>记录每条通知的收件人、事件、发送状态、失败原因与时间，并在工单时间轴展示汇总。</p></div>
+        <div class="fr"><span class="b id">FR-019</span><p>通知失败不影响工单操作结果；失败通知自动重试，超过上限后保留失败记录。</p></div>
+        <div class="fr"><span class="b id">FR-020</span><p>跳过向已离职或无企微账号员工的通知，并记录跳过原因。</p></div>
+      </div>
+
+      <h3 id="s3-4" style="scroll-margin-top:16px"><span class="b ok">3.4 数据与安全</span></h3>
+      <div>
+        <div class="fr"><span class="b id">FR-021</span><p>工单数据团队共享，刷新页面、关闭浏览器或更换设备后完整保留。</p></div>
+        <div class="fr"><span class="b id">FR-022</span><p>多人同时修改同一工单时检测冲突并明确提示，不静默覆盖。</p></div>
+        <div class="fr"><span class="b id">FR-023</span><p>访问员工系统与推送服务的凭据不出现在浏览器端、代码仓库或日志中。</p></div>
+        <div class="fr"><span class="b id">FR-024</span><p>引入轻量服务端：工单数据服务端持久化并共享；员工检索与消息推送由服务端代理，凭据只在服务端。<em>（决策 Q3=A）</em></p></div>
+      </div>
+
+      <h3 id="s3-5" style="scroll-margin-top:16px"><span class="b warn">3.5 企微机器人交互</span></h3>
+      <div>
+        <div class="fr"><span class="b id">FR-025</span><p>支持在企微私聊通过命令查询工单（bug list）：按项目 / 状态等条件过滤未关闭工单，结果以机器人卡片返回。</p></div>
+        <div class="fr"><span class="b id">FR-026</span><p>支持通过命令发起新建工单（bug new）：机器人下发结构化表单（项目 · 标题 · 描述 · 优先级 · 指派），限时有效；提交后与 Web 端创建等效（编号、事件、通知齐备）。</p></div>
+        <div class="fr"><span class="b id">FR-027</span><p>机器人命令的权限与 Web 端一致：以命令发起人的员工身份执行校验，无权限时返回原因，不静默失败。</p></div>
+        <div class="fr"><span class="b id">FR-028</span><p>机器人侧未覆盖的操作（流转、指派调整等）引导用户到 Web 端完成。</p></div>
+      </div>
+
+      <h3 id="s3-6" style="scroll-margin-top:16px"><span class="b ok">3.6 状态流转配置</span></h3>
+      <div>
+        <div class="fr"><span class="b id">FR-029</span><p>管理员可按项目配置状态流转：每个状态节点可启用 / 停用，并可指定该节点的处理环节人员（沿用现有编排能力，随本期服务端化持久化）。</p></div>
+        <div class="fr"><span class="b id">FR-030</span><p>流转校验以项目配置为准：停用节点不可流转进入；节点配置的处理人为该环节的经办人候选。</p></div>
+        <div class="fr"><span class="b id">FR-031</span><p>配置变更即时生效于后续流转，不改变已有工单的当前状态与历史记录。</p></div>
+      </div>
+      <h3 id="s3-7" style="scroll-margin-top:16px"><span class="b new">3.7 Agent- MCP 接入（本期重点）</span></h3>
+      <p style="font-size:13.5px;color:var(--ink-2);margin:4px 0 6px">系统统一提供一个 <b>MCP Server</b>，供 Claude Code、Codex 等 coding agent 直接连接使用；<b>员工不自行创建 Agent，也不生成或保管访问令牌</b>。设计原则只有一条：<b>界面能做的，接口都能做，且界面自己也走这套接口</b>。Agent 的职责是拉取、处理、回写工单，<b>不参与测试用例，也不执行回归测试</b>。</p>
+      <div>
+        <div class="fr is-new"><span class="b id">FR-032</span><p><b>接口即产品</b>：Web 端可做的每一项工单操作都能通过机器接口完成；Web 界面自身也只经由这同一套接口工作，不存在「只有界面能做到」的路径。对 AI 客户端，这套能力以<b>系统统一提供的 MCP Server</b> 一种形态对外提供，与 Web 界面同源。<em>（决策 Q6，2026-11-25 调整为仅 MCP）</em></p></div>
+        <div class="fr is-new"><span class="b id">FR-033</span><p><b>拉取待办</b>：可通过 MCP 按「指派给我 / 我报告的 / 项目 / 状态 / 类型 / 截止日期」筛选工单，默认只返回未关闭项。</p></div>
+        <div class="fr is-new"><span class="b id">FR-034</span><p><b>一次读全上下文</b>：读取单张工单时一次返回处理所需的全部信息——字段、描述、原子项及其状态、父级、历史记录，以及「当前可执行的动作」清单。</p></div>
+        <div class="fr is-new"><span class="b id">FR-035</span><p><b>自描述</b>：每个 MCP 工具自带用途说明与参数定义；系统同时提供业务元数据（状态、流转规则、字段取值、各角色权限），Agent 不必阅读人类文档或硬编码规则即可正确调用。</p></div>
+        <div class="fr is-new"><span class="b id">FR-036</span><p><b>身份与归属</b>：员工不创建 Agent 账号，也不生成或保管访问令牌。首次连接 MCP Server 时完成一次统一身份授权，系统自动识别为对应员工；其后所有操作在时间轴中标注「由某人通过 MCP 客户端（名称）执行」，不存在无名操作。<em>（决策 Q7）</em></p></div>
+        <div class="fr is-new"><span class="b id">FR-037</span><p><b>权限一致</b>：通过 MCP 执行的操作，权限与员工本人完全一致，不提供绕过角色权限的工具。<em>（认领与关闭两项以 FR-038、FR-039 为准）</em></p></div>
+        <div class="fr is-new"><span class="b id">FR-038</span><p><b>处理与回写</b>：通过 MCP 可开始处理、追加进展说明、提交解决结果（解决说明 + 产出物链接）。MCP 工具集不提供「关闭工单」，关闭一律由人在 Web 端确认。<em>（决策 Q5=A）</em></p></div>
+        <div class="fr is-new"><span class="b id">FR-039</span><p><b>认领</b>：对未被指派的待处理工单，项目成员可通过 MCP 认领并开始处理；认领为原子操作，先到先得，后来者得到明确的冲突提示。<em>（决策 Q4=A）</em></p></div>
+        <div class="fr is-new"><span class="b id">FR-040</span><p><b>幂等可重试</b>：通过 MCP 发起的写操作支持幂等标识，重复提交不产生重复的工单、事件或通知。</p></div>
+        <div class="fr is-new"><span class="b id">FR-041</span><p><b>错误可行动</b>：被拒绝的操作返回稳定的错误码、原因和下一步建议（如「需先完成 APP-105」），Agent 能据此自行纠正或如实向使用者汇报。</p></div>
+        <div class="fr is-new"><span class="b id">FR-042</span><p><b>零门槛接入</b>：系统提供 MCP Server 的接入说明和 Claude Code / Codex 的配置样例；新成员添加一次配置、完成一次授权，5 分钟内跑通一次「拉取 → 处理 → 回写」，全程不需要创建 Agent 或处理令牌。</p></div>
+        <div class="fr is-new"><span class="b id">FR-043</span><p><b>防滥用</b>：每位员工有调用频率与单次批量上限；管理员可按人停用 MCP 访问且立即生效；员工离职后其 MCP 访问自动失效。</p></div>
+      </div>
+
+      <h3 id="s3-8" style="scroll-margin-top:16px"><span class="b info">3.8 项目与标签选人体系（极简低门槛设计）</span></h3>
+      <p style="font-size:13.5px;color:var(--ink-2);margin:4px 0 8px">员工行政组织由员工信息服务提供，但工单最高频、也最容易卡壳的操作是「选出相关人」。为同时<b>降低用户选人门槛</b>与<b>降低系统维护复杂度</b>，本体系刻意做减法：只建两层扁平关系（项目 + 工种标签），不做多级标签树，不与复杂权限强耦合，三步把选人压到 3 秒内完成：</p>
+      <div class="concepts" style="margin:6px 0 12px">
+        <div class="concept"><b>① 按项目缩圈</b><small>默认只展本项目 5–15 人<br>置顶最近常选</small></div>
+        <div class="concept-link"><span>1 次点选</span>→</div>
+        <div class="concept"><b>② 按工种快筛</b><small>顶部平铺工种标签胶囊<br>不知人名也能找对人</small></div>
+        <div class="concept-link"><span>不确定时</span>→</div>
+        <div class="concept"><b>③ 兜底不卡单</b><small>一键指给项目默认接口人<br>或留空入「待认领池」</small></div>
+      </div>
+      <div>
+        <div class="fr"><span class="b id">FR-044</span><p><b>轻量两层模型（降系统复杂度）</b>：行政组织只读来自员工服务；业务侧仅维护<b>项目（扁平业务成员池）</b>与<b>全局扁平工种标签</b>（如前端 / 后端 / 嵌入式 / OTA / 测试），不做按项目隔离的多级标签树，也不与复杂数据权限强绑定；管理员可随时增删调整，不影响历史工单。</p></div>
+        <div class="fr"><span class="b id">FR-045</span><p><b>渐进式极简选人器（降使用难度）</b>：选定项目后，选人器默认收敛至「本项目成员」并置顶<b>最近常选 / 常用协作人</b>；顶部平铺本项目下有人的<b>工种标签胶囊</b>（带人数，如 <code>前端(2)</code> <code>OTA(1)</code>），点一下即可过滤出对应工种同事，无需记姓名或打字搜索；确需跨项目协作时提供一键「搜全员」兜底。</p></div>
+        <div class="fr"><span class="b id">FR-046</span><p><b>默认接口人与待认领兜底（消除卡壳）</b>：每个项目可预设 1 名<b>默认接口人</b>（如项目经理 / 技术负责人）；提单人不确定具体经办人时，可一键选「默认接口人」中转，或直接留空提交至「待处理无主池」（由项目成员在 Web 或经 MCP 主动认领，衔接 FR-039），避免因找不到人而提不出单或乱指派。</p></div>
+        <div class="fr"><span class="b id">FR-047</span><p><b>Bug 场景先行验证与小步演进</b>：先期聚焦 <b>Bug 管理</b> 这一最高频、跨端协作最密集的场景落地跑通，结合真实使用中的选人耗时与改派率持续微调项目划分和标签颗粒度，验证顺手后再推广至其他工单类型。</p></div>
+      </div>
+
+      <h3 id="s3-9" style="scroll-margin-top:16px"><span class="b warn">3.9 甘特图（排期与进度可视化）</span></h3>
+      <div>
+        <div class="fr"><span class="b id">FR-048</span><p><b>工单排期甘特图生成</b>：基于工单的创建 / 开始时间、截止日期与原子工单父子层级，自动生成交互式甘特图，直观呈现项目与个人维度的任务时间轴、周期跨度及父子排期覆盖关系。</p></div>
+        <div class="fr"><span class="b id">FR-049</span><p><b>多维筛选与风险标识</b>：甘特图支持按项目、经办人、标签（工种）、状态、类型及父子层级（展开 / 折叠）过滤，对逾期或临期未关闭工单高亮预警，点击时间条可直达对应工单详情。</p></div>
+      </div>
+
+      <h3 id="s3-10" style="scroll-margin-top:16px"><span class="b ok">3.10 多维度统计看板</span></h3>
+      <div>
+        <div class="fr"><span class="b id">FR-050</span><p><b>多维交叉统计与趋势分析</b>：提供统计看板，支持按<b>项目、人员（经办人 / 报告人）、标签（角色工种）、状态、工单类型、优先级 / 严重程度、时间周期</b>等维度统计新建量、解决量、存量积压与平均处理耗时。</p></div>
+        <div class="fr"><span class="b id">FR-051</span><p><b>口径切换与数据下钻</b>：看板支持「含原子工单」与「仅根工单」两种统计口径一键切换（与 §7 统计口径对齐），并支持点击任意统计数值或图表区块下钻查看对应的工单明细列表。</p></div>
+      </div>
+
+    </section>
+
+    <!-- ==================== 4 边界情况 ==================== -->
+    <section id="s4">
+      <h2><span class="no">04</span>边界情况</h2>
+      <p class="lead">评审重点之一：这些「角落行为」提前定死，实现时不临场发挥。</p>
+      <div class="grid g2">
+        <div class="card">
+          <div class="cap"><b style="font-size:13.5px">工单</b></div>
+          <ul>
+            <li>父工单与原子工单必须同项目；原子工单的项目不可改</li>
+            <li>不能挂到自己或自己的后代下（循环拒绝）</li>
+            <li>父工单已关闭时不能新增原子工单</li>
+            <li>原子工单可移出组合变回独立工单；独立工单可挂靠成为原子工单</li>
+            <li>层级最多 3 层，超出提示</li>
+            <li>沿用现状：工单不可删除</li>
+            <li>批量分发只作用于选中的工单，不级联其原子项</li>
+            <li>自动受理、超时自动关闭对每张工单独立生效</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="cap"><b style="font-size:13.5px">人员</b></div>
+          <ul>
+            <li>员工离职后，名下未关闭工单保留，提示管理员改派（不自动改派）</li>
+            <li>姓名 / 部门变更后，下次同步显示最新值；历史记录中的操作人显示最新姓名</li>
+            <li>角色与标签继续本地维护，员工系统不提供</li>
+            <li>离职员工不可被新指派、不接收通知</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="cap"><b style="font-size:13.5px">通知与机器人</b></div>
+          <ul>
+            <li>收件人离职 / 无企微账号：跳过并记录原因</li>
+            <li>卡片有长度上限：标题 27 字、摘要 30 字，超出截断加「…」，完整内容看工单详情</li>
+            <li>通知失败、超时、延迟均不影响工单操作结果</li>
+            <li>外部服务不可用时通知保留并自动重试，重试仍失败保留记录，不无限重试</li>
+            <li>机器人建单表单限时 10 分钟有效，过期需重新发起</li>
+            <li>机器人命令以发起人的员工身份鉴权，与 Web 端同一套权限</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="cap"><b style="font-size:13.5px">状态流转配置</b></div>
+          <ul>
+            <li>停用节点不可流转进入（含关闭节点停用 → 工单停在已解决）</li>
+            <li>节点处理人配置 = 该环节经办人候选</li>
+            <li>配置变更即时生效于后续流转，不影响历史记录与当前状态</li>
+            <li>与联动拦截（FR-008）同时校验：先权限与节点启停，后父子联动拦截</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="cap"><span class="b new">新增</span><b style="font-size:13.5px">MCP 接入</b></div>
+          <ul>
+            <li>授权被滥用或账号异常：管理员按人停用 MCP 访问，立即生效；该员工的历史操作保留可查</li>
+            <li>Agent 中途失败、未回写：工单停在处理中，在列表与详情中照常可见，不做自动回滚</li>
+            <li>两个 Agent 同时认领 / 处理同一工单：仅一个成功，另一个得到冲突提示</li>
+            <li>Agent 重复提交（网络重试、循环出错）：幂等，不产生重复的工单、事件、通知</li>
+            <li>提交内容超长或格式非法：拒绝并说明限制，不静默截断业务内容</li>
+            <li>员工离职：MCP 访问自动失效；名下工单按「离职员工」规则处理</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5 验收指标 ==================== -->
+    <section id="s5">
+      <h2><span class="no">05</span>验收指标</h2>
+      <p class="lead">全部可度量、与技术实现无关——验收时逐条打勾。</p>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>编号</th><th>指标</th><th>度量口径</th></tr></thead>
+        <tbody>
+          <tr><td><span class="b id">SC-001</span></td><td>有权限成员 30 秒内完成原子工单创建</td><td>从打开父工单到提交成功，无需说明文档</td></tr>
+          <tr><td><span class="b id">SC-002</span></td><td>200 张工单（含 3 层原子组合）下列表展开 / 折叠 / 筛选响应 ≤ 1 秒</td><td>操作到界面更新</td></tr>
+          <tr><td><span class="b id">SC-003</span></td><td>外部服务正常时，操作成功后 1 分钟内收到企微通知</td><td>发送时刻 − 操作时刻</td></tr>
+          <tr><td><span class="b id">SC-004</span></td><td>100% 的通知可查询结果（成功 / 失败 / 跳过及原因），按工单可追溯</td><td>台账覆盖抽查</td></tr>
+          <tr><td><span class="b id">SC-005</span></td><td>重试后重复消息率为 0</td><td>同一事件同一收件人只收一条</td></tr>
+          <tr><td><span class="b id">SC-006</span></td><td>通知服务或员工系统不可用时，100% 的工单操作仍正常完成</td><td>故障注入演练</td></tr>
+          <tr><td><span class="b id">SC-007</span></td><td>员工搜索 2 秒内返回；离职员工默认不出现</td><td>选择器输入到结果</td></tr>
+          <tr><td><span class="b id">SC-008</span></td><td>刷新 / 换设备后数据 100% 保留且一致</td><td>对照操作前快照</td></tr>
+          <tr><td><span class="b id">SC-009</span></td><td>除新增规则外，现有流转 / 权限 / 批量分发 / 自动受理 / 自动关闭行为不变，回归全过</td><td>既有用例回归</td></tr>
+          <tr style="background:linear-gradient(90deg,#fff1f2,rgba(255,241,242,0) 75%)"><td><span class="b agent">SC-010</span></td><td><b>接口覆盖率 100%</b>：Web 端每一项工单操作都有对应的机器接口，且界面自身通过这些接口工作</td><td>操作清单逐项核对</td></tr>
+          <tr style="background:linear-gradient(90deg,#fff1f2,rgba(255,241,242,0) 75%)"><td><span class="b agent">SC-011</span></td><td>Agent 经 MCP 在无人工干预下完成一次「拉取 → 处理 → 回写」；新成员添加配置并完成一次授权后 5 分钟内跑通</td><td>真机演示计时</td></tr>
+          <tr style="background:linear-gradient(90deg,#fff1f2,rgba(255,241,242,0) 75%)"><td><span class="b agent">SC-012</span></td><td>通过 MCP 执行的操作 100% 可追溯到员工本人与所用客户端</td><td>时间轴与操作记录抽查</td></tr>
+          <tr style="background:linear-gradient(90deg,#fff1f2,rgba(255,241,242,0) 75%)"><td><span class="b agent">SC-013</span></td><td>两个 Agent 并发处理同一工单，有且仅有一个成功</td><td>并发场景用例</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <!-- ==================== 6 决策记录 ==================== -->
+    <section id="s6">
+      <h2><span class="no">06</span>决策记录</h2>
+      <p class="lead">七个决策点均已拍板并回填到对应 FR：Q1–Q3 于 2026-11-24；Q4–Q6 于 2026-11-25（均选 A 方案），其中 Q6 于同日按「仅 MCP」调整；Q7（接入身份）于 2026-11-25 确定。</p>
+      <div class="decision"><b><span class="b ok">Q1 → A</span>父工单状态联动：拦截式</b><p>父工单存在未关闭的原子工单时不能流转为已解决 / 已关闭；原子工单的状态变化不自动改父工单。规则简单可预期，「原子项都关了 = 父工单做完了」由人判断。（FR-008）</p></div>
+      <div class="decision"><b><span class="b ok">Q2 → A</span>通知范围：最小集</b><p>本期只做指派 + 状态变更两类通知；临期 / 逾期提醒留待下期，避免本期引入定时扫描的额外复杂度。（FR-015）</p></div>
+      <div class="decision"><b><span class="b ok">Q3 → A</span>运行形态：引入轻量服务端</b><p>工单数据服务端持久化并共享；员工检索与消息推送由服务端代理，凭据只在服务端保管。这是 FR-021~023 成立的前提，也是通知能力成立的前提。（FR-024）</p></div>
+      <div class="decision"><b><span class="b ok">Q4 → A</span>MCP 认领：项目成员可领无人处理的工单</b>
+        <p>项目成员可通过 MCP 认领「待处理且无人处理」的工单并开始处理；认领是原子操作，先到先得，后来者得到明确的冲突提示。「拉取」因此既能干自己的活，也能从未分配的池子里主动领活。未选：仅处理指派给自己的工单、不限项目成员。（FR-039，2026-11-25 拍板）</p></div>
+      <div class="decision"><b><span class="b ok">Q5 → A</span>MCP 不提供关闭工单</b>
+        <p>关闭意味着「验收通过」，这道闸口留给人：通过 MCP 最多提交「已解决」，关闭一律由人在 Web 端确认；即使本人是管理员，也不通过 MCP 关闭。未选：管理员可通过 MCP 关闭、与本人权限完全一致。（FR-038，2026-11-25 拍板）</p></div>
+      <div class="decision"><b><span class="b ok">Q6 → A</span>接口形态：仅提供 MCP Server（2026-11-25 调整）</b>
+        <p>对 AI 客户端只提供系统统一的 MCP Server，Claude Code / Codex 开箱即用；MCP 之下与 Web 界面共用同一套服务端能力，业务规则只实现一次。原 A 方案中「通用接口直接对外」不再作为面向用户的能力。未选：通用接口与 MCP 并行对外。（FR-032，2026-11-25 拍板）</p></div>
+      <div class="decision"><b><span class="b ok">Q7 → 已定</span>接入身份：员工不自行创建 Agent</b>
+        <p>系统统一提供 MCP Server，员工不创建 Agent 账号、不生成也不保管访问令牌；首次连接完成一次统一身份授权后自动识别为本人，权限与本人一致。授权的具体载体（企微机器人「极简2号」登录或管理员统一分配）待与平台确认，默认按企微机器人「极简2号」登录设计。未选：员工在个人设置里自建访问令牌。（FR-036、FR-043，2026-11-25 拍板）</p></div>
+      <div class="notice"><svg fill="none" height="16" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="16"><path d="M12 9v4m0 4h.01M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>
+        <div><b>安全整改项（随 Q3 决策产生）：</b>README 中明文存放的 Hermes token 已违反凭据保密要求，需在管理面吊销轮换，新凭据只进服务端环境变量。</div>
+      </div>
+    </section>
+
+    <!-- ==================== 7 假设 ==================== -->
+    <section id="s7">
+      <h2><span class="no">07</span>假设与默认值</h2>
+      <p class="lead">未明确之处按此表执行；评审时可整体调整某一行，调整后同步更新对应 FR。</p>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>事项</th><th>默认取值</th></tr></thead>
+        <tbody>
+          <tr><td><b>原子工单入口</b></td><td>详情页「新建工单」为主入口；「新增工单」弹窗可选「父工单」，新工单即成为该工单的原子工单</td></tr>
+          <tr><td><b>原子工单默认值</b></td><td>项目固定继承；类型、环境、版本号默认继承、可改</td></tr>
+          <tr><td><b>原子工单创建权限</b></td><td>管理员 ∨ 父工单报告人 ∨ 父工单经办人（与现有指派权限口径对齐）</td></tr>
+          <tr><td><b>层级深度</b></td><td>最多 3 层</td></tr>
+          <tr><td><b>统计口径</b></td><td>原子工单计入统计看板，另提供「仅根工单」视角</td></tr>
+          <tr><td><b>通知形式</b></td><td>企微交互卡片带「查看详情」按钮，与 Hermes 现有任务卡片一致</td></tr>
+          <tr><td><b>通知内容</b></td><td>标题形如「【工单】APP-101 指派给你」，摘要为工单标题，另带项目 / 主负责人 / 截止日期</td></tr>
+          <tr><td><b>通知重试</b></td><td>失败自动重试，最多 5 次、间隔递增；超过保留失败记录</td></tr>
+          <tr><td><b>角色与标签</b></td><td>继续本地维护，不来自员工系统</td></tr>
+          <tr><td><b>离职员工</b></td><td>不可被新指派、不收通知；名下未关闭工单提示管理员改派</td></tr>
+          <tr><td><b>MCP 接入身份</b></td><td>系统统一提供 MCP Server；首次连接经统一身份授权，自动绑定员工本人；员工不创建 Agent 账号、不保管令牌。授权载体默认按企微机器人「极简2号」登录设计</td></tr>
+          <tr><td><b>MCP 工具范围</b></td><td>查询、认领、开始处理、追加说明、提交解决；工具集中不含关闭工单</td></tr>
+          <tr><td><b>MCP 接入形态</b></td><td>仅提供系统统一的 MCP Server，与 Web 界面共用同一套服务端能力</td></tr>
+          <tr><td><b>MCP 限流</b></td><td>默认每人 60 次 / 分钟、单次批量 ≤ 50 张；数值可配置</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <!-- ==================== 8 外部依赖 ==================== -->
+    <section id="s8">
+      <h2><span class="no">08</span>外部依赖（2026-11-24 实测）</h2>
+      <p class="lead">两个内部系统的行为契约是需求的硬边界，实现与测试都以此为准。</p>
+      <div class="grid g2">
+        <div class="card">
+          <div class="cap"><span class="b info">员工信息服务</span><code style="font-size:11px"><HERMES_HOST>:17896</code></div>
+          <ul>
+            <li><b>只读</b>：员工检索（姓名 / 登录名 / 部门 / 职务）、单查、部门树；无写入能力</li>
+            <li>鉴权 = 客户端标识 + 密钥（Basic），字段按授权范围（scope）逐项开放</li>
+            <li>有访问频率限制 → 不能每次输入实时调用，需本地缓存（FR-011 的由来）</li>
+            <li>在职状态仅「在职 / 离职」两种</li>
+            <li><b style="color:var(--rose)">实测：凭据尚未具备</b>——需到「管理中心 → 员工服务」页签申请，scope 至少目录 + 在职状态两项</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="cap"><span class="b warn">Hermes 推送与命令平台</span><code style="font-size:11px">17897 服务面 · 17898 文档面</code></div>
+          <ul>
+            <li>单一发送入口，Bearer 令牌按接入系统发放，不得入仓库 / 日志 / 前端</li>
+            <li>卡片按钮仅跳转 URL，不回传点击、无处理回调</li>
+            <li>收件人优先用员工唯一标识；姓名必须精确匹配，同名会被拒绝并返回候选</li>
+            <li>支持幂等键：同键只真正发送一次（FR-017 依赖此能力）</li>
+            <li><b>命令平台已上线</b>（2026-11-24 实测）：私聊命令 bug list（查询未关闭工单）、bug new（下发建单表单，10 分钟有效）；接入方式 = 查询接口 + 操作接口 + 命令声明，卡片渲染与列表页由机器人侧负责</li>
+            <li><b>硬限制</b>：收件人必须先与机器人私聊过，否则推送失败（企微侧限制）</li>
+            <li><b>实测</b>：现有 token 有效；<code>X-Client-Id</code> 必须与 token 所属系统一致</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 9 范围外 ==================== -->
+    <section id="s9">
+      <h2><span class="no">09</span>范围外</h2>
+      <p class="lead">以下明确不做，避免范围蔓延；做与不做的边界与「为何不做」同样重要。</p>
+      <div class="fr"><span class="b warn">待办</span><p><b>正式登录 / 单点登录</b>——Web 端沿用「切换当前操作人」（改为真实员工）。风险已声明：任何人可以以他人身份操作，仅限内网试用，正式上线前必须补齐。注：MCP 接入的授权环节会先于 Web 端引入统一身份登录，可作为后续 Web 端登录的基础。</p></div>
+      <div class="fr"><span class="b z">不做</span><p>在企微里直接「处理」工单（流转、指派调整、评论）——机器人本期只做查询与新建；通知卡片按钮仍只做跳转。</p></div>
+      <div class="fr"><span class="b z">不做</span><p>图片、附件的推送与持久化（现有上传图片仍为纯界面预览）。</p></div>
+      <div class="fr"><span class="b z">不做</span><p>向员工系统回写任何数据（对方为只读服务）。</p></div>
+      <div class="fr"><span class="b z">不做</span><p>工单的删除与回收站（与现有系统一致）。</p></div>
+      <div class="fr"><span class="b z">不做</span><p><b>Agent 自主关闭 / 删除工单、自动派单、多 Agent 协作编排</b>——Agent 是执行者，决策权在人（关闭由人确认）。</p></div>
+      <div class="fr"><span class="b z">不做</span><p>以界面自动化（模拟点击）方式接入 Agent——只认接口。</p></div>
+    </section>
+
+    <!-- ==================== 10 备注：概念拉齐 ==================== -->
+    <section id="s10">
+      <h2><span class="no">10</span>备注：概念拉齐（关于「项目」的泛化定义）</h2>
+      <p class="lead">本文中的「项目」并非狭义的软件研发项目，而是挂在员工行政组织之上的<b>通用业务协作空间（Space）</b>——统一承载成员池、工单编号前缀、状态流转配置与默认接口人。在工业物联网（IIoT / 车联网 / 软硬一体）领域，不同业务阶段对应的常见叫法如下，底层共用同一套模型：</p>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>业务阶段</th><th>常见业务叫法</th><th>典型举例</th><th>选人时的直觉逻辑</th></tr></thead>
+        <tbody>
+          <tr><td><b>研发阶段</b></td><td><b>产品 / 产品线 / 型号</b>（Product / Model）</td><td>某型号 T-Box、边缘网关 V3、车联网 App</td><td>谁负责这款硬件/软件的研发，就在这个池子里</td></tr>
+          <tr><td><b>研发阶段</b></td><td><b>项目 / 专项</b>（Project / Program）</td><td>XX 车企定制项目、OTA 升级专项</td><td>跨部门临时组建的攻坚/研发团队</td></tr>
+          <tr><td><b>交付实施</b></td><td><b>站点 / 客户现场 / 厂区</b>（Site / Plant）</td><td>宁波一厂、XX 矿区、XX 工业园区</td><td>按「现场 / 客户」圈定交付与驻场人员</td></tr>
+          <tr><td><b>生产制造</b></td><td><b>产线 / 车间 / 工艺段</b>（Line / Workshop）</td><td>总装 2 线、涂装车间、SMT 产线</td><td>产线异常直接定位到该线的工艺、设备与 IT 负责人</td></tr>
+          <tr><td><b>运维售后</b></td><td><b>设备群 / 车队 / 资产组</b>（Fleet / Asset Group）</td><td>华东冷链车队、某批次充电桩群</td><td>按物理资产分组绑定对应的运维与售后工程师</td></tr>
+          <tr><td><b>客户支持</b></td><td><b>服务台 / 客户空间</b>（Tenant / Service Desk）</td><td>XX 集团专属支持组、400 售后队列</td><td>面向外部客户或内部大部门的统一受理入口</td></tr>
+        </tbody>
+      </table></div>
+      <p style="font-size:13px;color:var(--ink-3);margin-top:10px">落地口径：一期以 <b>Bug 管理</b> 作为先行验证场景，界面上沿用大家最熟悉的「项目」称呼；随着业务向交付站点、产线报修或设备运维扩展，可直接通过空间分类无缝承接，无需推翻重做底层模型。</p>
+    </section>
+
+    <footer>TickPatch · Feature 001 需求文档 · 2026-11-25 · 配套：《架构设计与领域模型》 · 源规格：docs/specs/001-subticket-staff-notify/spec.md</footer>
+  </div></main>
+</div>
+
+<script>
+  // 目录滚动高亮（scrollspy）
+  const links=[...document.querySelectorAll('#toc a')];
+  const map=new Map(links.map(a=>[a.getAttribute('href').slice(1),a]));
+  const io=new IntersectionObserver(es=>{
+    es.forEach(e=>{ if(e.isIntersecting){
+      links.forEach(l=>l.classList.remove('on'));
+      const a=map.get(e.target.id); if(a) a.classList.add('on');
+    }});
+  },{rootMargin:'-10% 0px -70% 0px'});
+  document.querySelectorAll('section[id],h3[id]').forEach(el=>io.observe(el));
+  // 移动端点目录后收起
+  links.forEach(a=>a.addEventListener('click',()=>document.querySelector('.side').classList.remove('open')));
+</script>
+</body>
+</html>

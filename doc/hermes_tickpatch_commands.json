@@ -1,0 +1,236 @@
+{
+    "version": "1.3",
+    "commands": [
+        {
+            "command": "ticket",
+            "aliases": [
+                "tickets",
+                "\u5de5\u5355",
+                "\u6211\u7684\u5de5\u5355",
+                "\u6211\u7684\u5f85\u529e",
+                "\u5f85\u529e"
+            ],
+            "create_aliases": [
+                "new",
+                "\u65b0\u5efa",
+                "\u521b\u5efa",
+                "\u65b0\u589e"
+            ],
+            "description": "\u6211\u7684\u672a\u5173\u95ed\u5f85\u529e\u5de5\u5355\uff08\u652f\u6301\u5355\u6761\u8be6\u60c5\u3001\u65b0\u5efa\u3001\u8ba4\u9886\u3001\u5df2\u89e3\u51b3\u4e0e\u5173\u95ed\uff09",
+            "topics": [
+                "ticket",
+                "todo"
+            ],
+            "default_scope": "self",
+            "card": {
+                "template": "summary-action@1",
+                "title": "\ud83c\udfab \u6211\u7684\u5f85\u529e\u5de5\u5355",
+                "desc": "TickPatch \u5de5\u5355\u7cfb\u7edf \u00b7 \u672a\u5173\u95ed",
+                "summary_template": "\u5171 {total} \u6761 \u00b7 \u5904\u7406\u4e2d {summary.\u5904\u7406\u4e2d} \u00b7 \u5f85\u5904\u7406 {summary.\u5f85\u5904\u7406}"
+            },
+            "actions": [
+                {
+                    "key": "claim",
+                    "verb": "claim",
+                    "aliases": [
+                        "\u8ba4\u9886"
+                    ],
+                    "label": "\u8ba4\u9886",
+                    "confirm": false,
+                    "success_text": "\u5df2\u8ba4\u9886\u5e76\u5f00\u59cb\u5904\u7406"
+                },
+                {
+                    "key": "fix",
+                    "verb": "fix",
+                    "aliases": [
+                        "\u4fee\u590d",
+                        "\u5df2\u89e3\u51b3",
+                        "\u89e3\u51b3"
+                    ],
+                    "label": "\u5df2\u89e3\u51b3",
+                    "confirm": false,
+                    "success_text": "\u5df2\u6807\u8bb0\u4e3a\u5df2\u89e3\u51b3"
+                },
+                {
+                    "key": "close",
+                    "verb": "close",
+                    "aliases": [
+                        "\u5173\u95ed",
+                        "\u5173\u6389"
+                    ],
+                    "label": "\u5173\u95ed",
+                    "confirm": true,
+                    "danger": true,
+                    "success_text": "\u5df2\u5173\u95ed"
+                }
+            ],
+            "view": {
+                "layout": "table",
+                "columns": [
+                    {
+                        "key": "id",
+                        "label": "\u7f16\u53f7"
+                    },
+                    {
+                        "key": "extra.type_name",
+                        "label": "\u7c7b\u578b"
+                    },
+                    {
+                        "key": "title",
+                        "label": "\u6807\u9898",
+                        "link": true
+                    },
+                    {
+                        "key": "status",
+                        "label": "\u72b6\u6001",
+                        "badge": true
+                    },
+                    {
+                        "key": "extra.priority",
+                        "label": "\u4f18\u5148\u7ea7"
+                    },
+                    {
+                        "key": "extra.project",
+                        "label": "\u9879\u76ee"
+                    },
+                    {
+                        "key": "updated_at",
+                        "label": "\u66f4\u65b0",
+                        "format": "relative"
+                    }
+                ],
+                "filters": [
+                    {
+                        "key": "status",
+                        "label": "\u72b6\u6001",
+                        "options": [
+                            "\u5f85\u5904\u7406",
+                            "\u5904\u7406\u4e2d",
+                            "\u5df2\u89e3\u51b3"
+                        ]
+                    },
+                    {
+                        "key": "type",
+                        "label": "\u5de5\u5355\u7c7b\u578b",
+                        "options": [
+                            "BUG",
+                            "REQUIREMENT",
+                            "TASK",
+                            "SUGGESTION"
+                        ]
+                    }
+                ],
+                "default_sort": [
+                    {
+                        "key": "updated_at",
+                        "dir": "desc"
+                    }
+                ],
+                "page_size": 50,
+                "empty_text": "\u6ca1\u6709\u672a\u5173\u95ed\u7684\u5f85\u529e\u5de5\u5355 \ud83c\udf89"
+            }
+        },
+        {
+            "command": "ticket-type",
+            "aliases": [
+                "\u5de5\u5355\u7c7b\u578b"
+            ],
+            "description": "\u67e5\u770b\u7cfb\u7edf\u652f\u6301\u7684\u5de5\u5355\u7c7b\u578b\u53ca\u72b6\u6001\u8282\u70b9",
+            "topics": [
+                "type"
+            ],
+            "default_scope": "self",
+            "card": {
+                "template": "summary-action@1",
+                "title": "\ud83c\udff7\ufe0f \u5de5\u5355\u7c7b\u578b",
+                "desc": "TickPatch \u5de5\u5355\u7cfb\u7edf \u00b7 \u5df2\u542f\u7528\u7c7b\u578b",
+                "summary_template": "\u5171 {total} \u79cd\u7c7b\u578b \u00b7 \u6211\u7684\u672a\u5173\u95ed\u5de5\u5355 {summary.\u6211\u7684\u672a\u5173\u95ed\u5de5\u5355} \u6761"
+            },
+            "actions": [],
+            "view": {
+                "layout": "table",
+                "columns": [
+                    {
+                        "key": "id",
+                        "label": "\u7f16\u7801"
+                    },
+                    {
+                        "key": "title",
+                        "label": "\u7c7b\u578b\u540d\u79f0",
+                        "link": true
+                    },
+                    {
+                        "key": "status",
+                        "label": "\u72b6\u6001",
+                        "badge": true
+                    },
+                    {
+                        "key": "extra.description",
+                        "label": "\u8bf4\u660e"
+                    },
+                    {
+                        "key": "extra.my_open_count",
+                        "label": "\u6211\u7684\u672a\u5173\u95ed"
+                    }
+                ],
+                "page_size": 50,
+                "empty_text": "\u6682\u65e0\u53ef\u7528\u5de5\u5355\u7c7b\u578b"
+            }
+        },
+        {
+            "command": "ticket-detail",
+            "aliases": [
+                "\u5de5\u5355\u8be6\u60c5"
+            ],
+            "description": "\u6309\u7f16\u53f7\u67e5\u770b\u6307\u5b9a\u5de5\u5355\u8be6\u60c5\uff08\u5982 \u5de5\u5355\u8be6\u60c5 APP-109\uff09",
+            "topics": [
+                "detail"
+            ],
+            "default_scope": "self",
+            "card": {
+                "template": "summary-action@1",
+                "title": "\ud83d\udd0e \u5de5\u5355\u8be6\u60c5",
+                "desc": "TickPatch \u5de5\u5355\u7cfb\u7edf \u00b7 \u8be6\u60c5\u89c6\u56fe",
+                "summary_template": "\u72b6\u6001\uff1a{summary.\u72b6\u6001} \u00b7 \u7c7b\u578b\uff1a{summary.\u7c7b\u578b} \u00b7 \u4f18\u5148\u7ea7\uff1a{summary.\u4f18\u5148\u7ea7} \u00b7 \u7ecf\u529e\u4eba\uff1a{summary.\u7ecf\u529e\u4eba}"
+            },
+            "actions": [],
+            "view": {
+                "layout": "table",
+                "columns": [
+                    {
+                        "key": "id",
+                        "label": "\u7f16\u53f7"
+                    },
+                    {
+                        "key": "title",
+                        "label": "\u6807\u9898",
+                        "link": true
+                    },
+                    {
+                        "key": "status",
+                        "label": "\u72b6\u6001",
+                        "badge": true
+                    },
+                    {
+                        "key": "extra.type_name",
+                        "label": "\u7c7b\u578b"
+                    },
+                    {
+                        "key": "extra.priority",
+                        "label": "\u4f18\u5148\u7ea7"
+                    },
+                    {
+                        "key": "extra.assignee",
+                        "label": "\u7ecf\u529e\u4eba"
+                    },
+                    {
+                        "key": "extra.description",
+                        "label": "\u63cf\u8ff0"
+                    }
+                ],
+                "page_size": 10,
+                "empty_text": "\u672a\u627e\u5230\u8be5\u5de5\u5355"
+            }
+        }
+    ]
+}

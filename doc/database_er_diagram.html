@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+  <title>TickPatch V2 数据库表依赖关系图（ER & 架构说明）</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --indigo: #4f46e5;
+      --indigo-soft: #eef2ff;
+      --violet: #7c3aed;
+      --violet-soft: #f5f3ff;
+      --emerald: #059669;
+      --emerald-soft: #ecfdf5;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --slate: #475569;
+      --slate-soft: #f1f5f9;
+      --rose: #e11d48;
+      --rose-soft: #fff1f2;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+
+    header {
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      padding: 18px 28px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .badge-v2 {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--indigo);
+      background: var(--indigo-soft);
+      border: 1px solid #c7d2fe;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .stats-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .stat-pill {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .stat-pill strong {
+      color: var(--text);
+      font-size: 14px;
+      margin-right: 4px;
+    }
+
+    .toolbar {
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      padding: 10px 28px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      padding: 5px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { background: #f1f5f9; border-color: #cbd5e1; }
+    .btn.active {
+      background: var(--indigo);
+      color: #ffffff;
+      border-color: var(--indigo);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .divider-v {
+      width: 1px;
+      height: 22px;
+      background: var(--border);
+      margin: 0 4px;
+    }
+
+    .legend {
+      margin-left: auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .line-sample {
+      width: 24px;
+      height: 0;
+      border-top: 2px solid #4f46e5;
+    }
+    .line-sample.cascade { border-top-color: #e11d48; }
+    .line-sample.setnull { border-top-color: #d97706; }
+    .line-sample.soft { border-top: 2px dashed #94a3b8; }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      height: calc(100vh - 135px);
+      min-height: 620px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    @media (max-width: 1120px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        height: auto;
+      }
+      .inspector {
+        border-left: none !important;
+        border-top: 1px solid var(--border);
+        max-height: 460px;
+      }
+    }
+
+    .canvas-wrap {
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 22px 22px;
+      background-color: #f8fafc;
+      cursor: grab;
+    }
+    .canvas-wrap:active { cursor: grabbing; }
+
+    .canvas-controls {
+      position: absolute;
+      bottom: 16px;
+      left: 16px;
+      z-index: 10;
+      display: flex;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(6px);
+      padding: 6px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
+
+    .canvas-hint {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      z-index: 10;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    svg#er-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      user-select: none;
+    }
+
+    .table-node {
+      cursor: pointer;
+      transition: opacity 0.2s ease;
+    }
+    .table-node.dimmed { opacity: 0.22; }
+    .table-node.selected .node-box {
+      stroke-width: 2.5px;
+      filter: drop-shadow(0 8px 18px rgba(79, 70, 229, 0.22));
+    }
+
+    .edge-group { transition: opacity 0.2s ease; }
+    .edge-group.dimmed { opacity: 0.08; }
+    .edge-group.highlighted path { stroke-width: 2.8px; }
+    .edge-label-bg {
+      fill: #ffffff;
+      stroke: #e2e8f0;
+      stroke-width: 1;
+      rx: 4;
+    }
+
+    .inspector {
+      background: #ffffff;
+      border-left: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 20px;
+    }
+
+    .inspector h2 {
+      margin: 0 0 4px;
+      font-size: 16px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .domain-tag {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .inspector-desc {
+      margin: 0 0 14px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .section-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin: 16px 0 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .rel-chip {
+      display: block;
+      padding: 7px 10px;
+      margin-bottom: 6px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .rel-chip:hover {
+      border-color: var(--indigo);
+      background: var(--indigo-soft);
+    }
+    .rel-chip code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .rel-meta {
+      display: flex;
+      gap: 6px;
+      margin-top: 3px;
+      font-size: 11px;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+
+    .col-list {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .col-item {
+      padding: 7px 10px;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 12px;
+    }
+    .col-item:last-child { border-bottom: none; }
+    .col-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .col-name {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .col-type {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .col-comment {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .key-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin-right: 4px;
+    }
+    .kb-pk { background: #fef3c7; color: #b45309; }
+    .kb-fk { background: #e0e7ff; color: #3730a3; }
+    .kb-uk { background: #d1fae5; color: #065f46; }
+    .kb-soft { background: #f1f5f9; color: #475569; border: 1px dashed #94a3b8; }
+
+    /* Documentation Section Below */
+    main.doc-section {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 32px 28px 64px;
+    }
+
+    .doc-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+      margin-bottom: 30px;
+    }
+
+    .doc-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+    }
+    .doc-card h3 {
+      margin: 0 0 8px;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .doc-card p, .doc-card li {
+      font-size: 13px;
+      color: #334155;
+      margin: 4px 0;
+    }
+    .doc-card ul {
+      margin: 6px 0 0;
+      padding-left: 18px;
+    }
+    .doc-card code {
+      background: #f1f5f9;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: #0f172a;
+    }
+
+    .table-wrap {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow-x: auto;
+      margin-bottom: 28px;
+    }
+    .table-wrap-header {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .table-wrap-header h3 {
+      margin: 0;
+      font-size: 15px;
+    }
+    .table-wrap-header span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    table.matrix {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      min-width: 860px;
+    }
+    table.matrix th {
+      text-align: left;
+      background: #f8fafc;
+      color: var(--muted);
+      font-weight: 600;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 11.5px;
+    }
+    table.matrix td {
+      padding: 10px 14px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: top;
+    }
+    table.matrix tr:last-child td { border-bottom: none; }
+    table.matrix tr:hover td { background: #f8fafc; }
+    table.matrix code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      background: #f1f5f9;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .policy-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .p-cascade { background: var(--rose-soft); color: var(--rose); }
+    .p-setnull { background: var(--amber-soft); color: var(--amber); }
+    .p-restrict { background: var(--indigo-soft); color: var(--indigo); }
+    .p-soft { background: var(--slate-soft); color: var(--slate); border: 1px dashed #94a3b8; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="title-group">
+    <h1>
+      TickPatch V2 数据库表依赖关系图
+      <span class="badge-v2">PostgreSQL · 16 张表</span>
+    </h1>
+    <p class="subtitle">基于最新 ORM 模型（<code>backend/app/infrastructure/orm/models.py</code>）梳理：全表主键 ID 关联规范化 + 工单大字段垂直分表</p>
+  </div>
+  <div class="stats-bar">
+    <div class="stat-pill"><strong>16</strong>业务与基础设施表</div>
+    <div class="stat-pill"><strong>16</strong>物理外键（均指向主键 ID）</div>
+    <div class="stat-pill"><strong>6</strong>JSONB / 逻辑弱关联</div>
+    <div class="stat-pill"><strong>3</strong>独立运维配置表</div>
+  </div>
+</header>
+
+<div class="toolbar">
+  <div class="filter-group" id="domain-filters">
+    <button class="btn active" data-domain="ALL">全部领域 (16)</button>
+    <button class="btn" data-domain="core"><span class="dot" style="background:#4f46e5"></span>核心工单域 (4)</button>
+    <button class="btn" data-domain="project"><span class="dot" style="background:#7c3aed"></span>项目与标签域 (3)</button>
+    <button class="btn" data-domain="people"><span class="dot" style="background:#059669"></span>人员与身份域 (2)</button>
+    <button class="btn" data-domain="ops"><span class="dot" style="background:#d97706"></span>通知/审计/集成域 (4)</button>
+    <button class="btn" data-domain="infra"><span class="dot" style="background:#475569"></span>平台独立表 (3)</button>
+  </div>
+
+  <div class="divider-v"></div>
+
+  <button class="btn active" id="toggle-soft">显示 JSONB/逻辑弱关联</button>
+  <button class="btn" id="clear-selection">清除选中高亮</button>
+
+  <div class="legend">
+    <span class="legend-item"><span class="line-sample"></span>RESTRICT 外键</span>
+    <span class="legend-item"><span class="line-sample cascade"></span>CASCADE 级联删除</span>
+    <span class="legend-item"><span class="line-sample setnull"></span>SET NULL 置空保留</span>
+    <span class="legend-item"><span class="line-sample soft"></span>JSONB / 逻辑弱关联</span>
+  </div>
+</div>
+
+<div class="workspace">
+  <div class="canvas-wrap" id="canvas-wrap">
+    <div class="canvas-hint">点击任意表卡片高亮上下游依赖 · 滚轮缩放 · 拖拽画布平移</div>
+    <svg id="er-svg" viewBox="0 0 1560 980">
+      <defs>
+        <marker id="arrow-restrict" markerHeight="7" markerWidth="7" orient="auto-start-reverse" refX="9" refY="5" viewBox="0 0 10 10">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#4f46e5" />
+        </marker>
+        <marker id="arrow-cascade" markerHeight="7" markerWidth="7" orient="auto-start-reverse" refX="9" refY="5" viewBox="0 0 10 10">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48" />
+        </marker>
+        <marker id="arrow-setnull" markerHeight="7" markerWidth="7" orient="auto-start-reverse" refX="9" refY="5" viewBox="0 0 10 10">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706" />
+        </marker>
+        <marker id="arrow-soft" markerHeight="7" markerWidth="7" orient="auto-start-reverse" refX="9" refY="5" viewBox="0 0 10 10">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8" />
+        </marker>
+      </defs>
+      <g id="viewport">
+        <g id="edges-layer"></g>
+        <g id="nodes-layer"></g>
+      </g>
+    </svg>
+
+    <div class="canvas-controls">
+      <button class="btn" id="zoom-in">放大 +</button>
+      <button class="btn" id="zoom-out">缩小 -</button>
+      <button class="btn" id="zoom-reset">重置视图</button>
+    </div>
+  </div>
+
+  <aside class="inspector" id="inspector">
+    <!-- Dynamically populated -->
+  </aside>
+</div>
+
+<main class="doc-section">
+  <div class="doc-grid">
+    <div class="doc-card">
+      <h3>1. 两大核心枢纽表（被依赖最多）</h3>
+      <ul>
+        <li><code>iot_employee</code>：全系统的<strong>人员主数据锚点</strong>，被 6 张表直接通过外键引用（项目负责人、工单报告人、工单经办人、成员档案、通知接收人、MCP 会话），另被 3 张日志/事件表逻辑引用。</li>
+        <li><code>iot_issue</code>：<strong>工单聚合根主表</strong>，被 6 张表直接引用（1:1 详情子表、经办人、时间轴事件、通知台账、平台审计日志、机器人命令日志），并存在 <code>parent_issue_id → id</code> 自关联（最多 3 层父子工单）。</li>
+      </ul>
+    </div>
+
+    <div class="doc-card">
+      <h3>2. 垂直分表与性能隔离</h3>
+      <ul>
+        <li><code>iot_issue_detail</code> 与 <code>iot_issue</code> 为严格的 <strong>1:1 主键共享</strong>（<code>issue_id PK/FK</code>，<code>ON DELETE CASCADE</code>）。</li>
+        <li>列表、统计看板、甘特图查询仅扫描瘦身后的 <code>iot_issue</code> 主表，彻底避开 <code>description</code>、<code>resolution_note</code>、<code>images</code>（Base64/附件 JSONB）等大字段带来的 I/O 与序列化开销。</li>
+      </ul>
+    </div>
+
+    <div class="doc-card">
+      <h3>3. 外键级联策略分层设计</h3>
+      <ul>
+        <li><span class="policy-badge p-cascade">CASCADE</span> 强从属子数据：删除工单时自动清理 <code>iot_issue_detail</code>、<code>iot_assignment</code>、<code>iot_ticket_event</code>、<code>iot_notification</code>（事件删除也级联清理其通知）。</li>
+        <li><span class="policy-badge p-setnull">SET NULL</span> 历史审计与可选负责人：删除工单不破坏 <code>iot_platform_audit_log</code> 与 <code>iot_command_action_log</code>（保留 <code>target_key</code> 快照）；离职/删员工时 <code>iot_project.interface_user_id</code> 置空。</li>
+        <li><span class="policy-badge p-restrict">RESTRICT</span> 基础主数据保护：存在工单的项目、存在标签的分组、存在关联记录的员工默认禁止误删。</li>
+      </ul>
+    </div>
+
+    <div class="doc-card">
+      <h3>4. 初始化顺序与并发一致性</h3>
+      <ul>
+        <li><strong>推荐写入/Seed 顺序</strong>：<code>iot_employee</code> / <code>iot_tag_group</code> → <code>iot_member_profile</code> / <code>iot_tag</code> / <code>iot_project</code> → <code>iot_issue</code> → <code>iot_issue_detail</code> / <code>iot_assignment</code> / <code>iot_ticket_event</code> → <code>iot_notification</code>。</li>
+        <li><strong>并发与防重</strong>：核心写表（<code>iot_project</code>、<code>iot_issue</code>、<code>iot_member_profile</code>）使用 <code>row_version</code> 乐观锁（HTTP <code>If-Match</code>）；接口幂等由 <code>iot_idempotency_record</code>（24h TTL）与 <code>iot_command_action_log</code> 保障。</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <div class="table-wrap-header">
+      <h3>物理外键依赖矩阵（16 条，全部统一指向目标表主键 ID）</h3>
+      <span>箭头方向：子表/依赖方 → 父表/被依赖方</span>
+    </div>
+    <table class="matrix">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>依赖表（子表）</th>
+          <th>外键字段</th>
+          <th>目标表（父表主键）</th>
+          <th>基数</th>
+          <th>删除策略</th>
+          <th>业务关系说明</th>
+        </tr>
+      </thead>
+      <tbody id="fk-matrix-body"></tbody>
+    </table>
+  </div>
+
+  <div class="table-wrap">
+    <div class="table-wrap-header">
+      <h3>JSONB 数组与逻辑弱关联（6 条，无数据库物理外键约束）</h3>
+      <span>用于灵活数组存储或允许系统内置账号（如 SYSTEM）写入</span>
+    </div>
+    <table class="matrix">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>来源表</th>
+          <th>字段</th>
+          <th>逻辑指向</th>
+          <th>类型</th>
+          <th>设计原因与说明</th>
+        </tr>
+      </thead>
+      <tbody id="soft-matrix-body"></tbody>
+    </table>
+  </div>
+</main>
+
+<script>
+  const DOMAINS = {
+    core: { label: '核心工单域', color: '#4f46e5', soft: '#eef2ff', border: '#a5b4fc' },
+    project: { label: '项目与标签域', color: '#7c3aed', soft: '#f5f3ff', border: '#c4b5fd' },
+    people: { label: '人员与身份域', color: '#059669', soft: '#ecfdf5', border: '#6ee7b7' },
+    ops: { label: '通知/审计/集成域', color: '#d97706', soft: '#fffbeb', border: '#fcd34d' },
+    infra: { label: '平台独立表', color: '#475569', soft: '#f1f5f9', border: '#cbd5e1' },
+  };
+
+  const TABLES = [
+    // Row 1: Tag & Project & People anchors
+    {
+      id: 'iot_tag_group',
+      domain: 'project',
+      x: 40, y: 40, w: 230,
+      comment: '全局标签分组表',
+      indexes: ['PK: id', 'UK: name'],
+      columns: [
+        { name: 'id', type: 'varchar(32)', key: 'PK', comment: '标签分组主键ID' },
+        { name: 'name', type: 'varchar(64)', key: 'UK', comment: '分组名称（全局唯一）' },
+        { name: 'sort', type: 'int4', comment: '排序序号' },
+        { name: 'created_at', type: 'timestamptz', comment: '创建时间' },
+      ],
+    },
+    {
+      id: 'iot_tag',
+      domain: 'project',
+      x: 330, y: 40, w: 240,
+      comment: '全局标签注册表（供人员与项目共用）',
+      indexes: ['PK: id', 'UK: name', 'FK: group_id → iot_tag_group.id'],
+      columns: [
+        { name: 'id', type: 'varchar(32)', key: 'PK', comment: '标签主键ID' },
+        { name: 'name', type: 'varchar(64)', key: 'UK', comment: '标签名称（全局唯一）' },
+        { name: 'group_id', type: 'varchar(32)', key: 'FK', comment: '所属分组主键ID → iot_tag_group.id' },
+        { name: 'color', type: 'int4', comment: '颜色样式索引' },
+        { name: 'sort', type: 'int4', comment: '排序序号' },
+      ],
+    },
+    {
+      id: 'iot_project',
+      domain: 'project',
+      x: 635, y: 40, w: 270,
+      comment: '项目配置与状态流转节点编排表',
+      indexes: ['PK: id', 'UK: code', 'FK: interface_user_id → iot_employee.id'],
+      columns: [
+        { name: 'id', type: 'varchar(32)', key: 'PK', comment: '项目唯一标识（与编号一致）' },
+        { name: 'code', type: 'varchar(6)', key: 'UK', comment: '项目编号前缀（如 APP/IOT/ADM）' },
+        { name: 'name', type: 'varchar(64)', comment: '项目名称' },
+        { name: 'interface_user_id', type: 'varchar(64)', key: 'FK', comment: '项目负责人 → iot_employee.id (SET NULL)' },
+        { name: 'member_ids', type: 'jsonb', key: 'SOFT', comment: '关联项目成员ID列表 ⇢ iot_employee.id' },
+        { name: 'tag_ids', type: 'jsonb', key: 'SOFT', comment: '项目关联标签ID列表 ⇢ iot_tag.id' },
+        { name: 'workflow', type: 'jsonb', comment: '自定义状态流转节点编排 JSON' },
+        { name: 'issue_seq / row_version', type: 'int4', comment: '工单自增流水号 & 乐观锁版本' },
+      ],
+    },
+    {
+      id: 'iot_employee',
+      domain: 'people',
+      x: 990, y: 40, w: 265,
+      comment: '员工目录只读快照表（定时从外部员工服务同步）',
+      indexes: ['PK: id', 'UK: username', 'IDX: status'],
+      columns: [
+        { name: 'id', type: 'varchar(64)', key: 'PK', comment: '员工唯一ID（全局人员锚点）' },
+        { name: 'username', type: 'varchar(64)', key: 'UK', comment: '登录名 / 企微账号' },
+        { name: 'name / employee_no', type: 'varchar', comment: '员工姓名 / 工号' },
+        { name: 'department / title', type: 'varchar', comment: '所属部门 / 岗位头衔' },
+        { name: 'status / wecom_ready', type: 'varchar/bool', comment: '在职状态 / 企微通知开通标识' },
+        { name: 'joined_at / synced_at', type: 'date/ts', comment: '入职日期 / 最后同步时间' },
+      ],
+    },
+    {
+      id: 'iot_member_profile',
+      domain: 'people',
+      x: 1310, y: 40, w: 225,
+      comment: '本地成员扩展档案表（角色、标签与MCP开关）',
+      indexes: ['PK/FK: employee_id → iot_employee.id'],
+      columns: [
+        { name: 'employee_id', type: 'varchar(64)', key: 'PK/FK', comment: '1:1 关联 iot_employee.id' },
+        { name: 'role', type: 'varchar(64)', comment: '成员业务角色（如技术负责人）' },
+        { name: 'tag_ids', type: 'jsonb', key: 'SOFT', comment: '全局标签ID列表（最多8个）⇢ iot_tag.id' },
+        { name: 'mcp_enabled', type: 'bool', comment: '是否允许通过 MCP 接入' },
+        { name: 'row_version', type: 'int4', comment: '乐观锁版本号' },
+      ],
+    },
+
+    // Row 2: Issue Core Hub
+    {
+      id: 'iot_issue_detail',
+      domain: 'core',
+      x: 40, y: 345, w: 255,
+      comment: '工单大字段扩展子表（垂直分表：描述/解决说明/产出物/图片）',
+      indexes: ['PK/FK: issue_id → iot_issue.id (CASCADE)'],
+      columns: [
+        { name: 'issue_id', type: 'int8', key: 'PK/FK', comment: '1:1 关联 iot_issue.id (CASCADE)' },
+        { name: 'description', type: 'text', comment: '问题描述（大文本）' },
+        { name: 'resolution_note', type: 'text', comment: '解决说明（流转 RESOLVED 必填）' },
+        { name: 'artifact_links', type: 'jsonb', comment: '产出物链接列表（MR/PR/日志）' },
+        { name: 'images', type: 'jsonb', comment: '图片附件列表（最多5张）' },
+        { name: 'updated_at', type: 'timestamptz', comment: '最后更新时间' },
+      ],
+    },
+    {
+      id: 'iot_issue',
+      domain: 'core',
+      x: 420, y: 325, w: 300,
+      comment: '工单聚合根主表（支持缺陷/需求/任务/建议及≤3层父子组合）',
+      indexes: ['PK: id', 'UK: key', 'IDX: (project_id, status)', 'IDX: parent_issue_id', 'IDX: due_date'],
+      columns: [
+        { name: 'id', type: 'bigserial', key: 'PK', comment: '工单自增主键（核心业务锚点）' },
+        { name: 'key', type: 'varchar(32)', key: 'UK', comment: '工单业务编号（如 APP-101）' },
+        { name: 'project_id', type: 'varchar(32)', key: 'FK', comment: '所属项目 → iot_project.id' },
+        { name: 'parent_issue_id', type: 'int8', key: 'FK', comment: '父工单自关联 → iot_issue.id（≤3层）' },
+        { name: 'reporter_id', type: 'varchar(64)', key: 'FK', comment: '报告人 → iot_employee.id' },
+        { name: 'type / status / title', type: 'varchar', comment: '工单类型 / 当前状态 / 标题' },
+        { name: 'priority / severity / env', type: 'varchar', comment: '优先级 / 严重程度 / 环境' },
+        { name: 'start_date / due_date', type: 'date', comment: '计划开始日期 / 截止日期' },
+        { name: 'row_version / resolved_at', type: 'int4/ts', comment: '乐观锁版本(If-Match) / 解决时间' },
+      ],
+    },
+    {
+      id: 'iot_assignment',
+      domain: 'core',
+      x: 845, y: 345, w: 255,
+      comment: '工单经办人关联表（主责唯一 + 多人协同）',
+      indexes: ['PK: (issue_id, employee_id)', 'IDX: employee_id', 'PARTIAL UK: issue_id WHERE is_primary'],
+      columns: [
+        { name: 'issue_id', type: 'int8', key: 'PK/FK', comment: '关联 iot_issue.id (CASCADE)' },
+        { name: 'employee_id', type: 'varchar(64)', key: 'PK/FK', comment: '经办人 → iot_employee.id' },
+        { name: 'is_primary', type: 'bool', key: 'UK', comment: '是否为主负责人（每单唯一）' },
+      ],
+    },
+    {
+      id: 'iot_mcp_session',
+      domain: 'ops',
+      x: 1255, y: 345, w: 275,
+      comment: 'MCP OAuth 2.1 授权会话与刷新令牌表',
+      indexes: ['PK: id', 'UK: refresh_token_hash', 'IDX/FK: employee_id → iot_employee.id'],
+      columns: [
+        { name: 'id', type: 'varchar(64)', key: 'PK', comment: 'MCP 会话 ID' },
+        { name: 'employee_id', type: 'varchar(64)', key: 'FK', comment: '授权员工 → iot_employee.id' },
+        { name: 'client_name', type: 'varchar(64)', comment: '客户端名称（claude-code / codex）' },
+        { name: 'refresh_token_hash', type: 'varchar(128)', key: 'UK', comment: '刷新令牌 SHA256 摘要' },
+        { name: 'expires_at / revoked_at', type: 'timestamptz', comment: '过期时间 / 吊销时间' },
+      ],
+    },
+
+    // Row 3: Event, Notification, Audit, Command Log
+    {
+      id: 'iot_ticket_event',
+      domain: 'core',
+      x: 40, y: 650, w: 270,
+      comment: '工单变更历史时间轴表（含 Web/MCP/企微渠道审计）',
+      indexes: ['PK: id', 'IDX: (issue_id, created_at)', 'IDX: (source_channel, operator_id, created_at)'],
+      columns: [
+        { name: 'id', type: 'bigserial', key: 'PK', comment: '事件自增主键' },
+        { name: 'issue_id', type: 'int8', key: 'FK', comment: '关联 iot_issue.id (CASCADE)' },
+        { name: 'operator_id', type: 'varchar(64)', key: 'SOFT', comment: '操作人ID（系统自动为 SYSTEM）' },
+        { name: 'event_type / source_channel', type: 'varchar', comment: '事件类型 / 来源渠道(WEB/MCP/WECOM)' },
+        { name: 'summary / detail / payload', type: 'text/jsonb', comment: '事件摘要 / 详情 / 结构化载荷' },
+      ],
+    },
+    {
+      id: 'iot_notification',
+      domain: 'ops',
+      x: 375, y: 650, w: 285,
+      comment: 'Transactional Outbox 通知投递台账表',
+      indexes: ['PK: id', 'UK: (event_id, recipient_id)', 'UK: idempotency_key', 'PARTIAL IDX: next_retry_at'],
+      columns: [
+        { name: 'id', type: 'bigserial', key: 'PK', comment: '通知记录自增主键' },
+        { name: 'event_id', type: 'int8', key: 'FK', comment: '触发事件 → iot_ticket_event.id (CASCADE)' },
+        { name: 'issue_id', type: 'int8', key: 'FK', comment: '所属工单 → iot_issue.id (CASCADE)' },
+        { name: 'recipient_id', type: 'varchar(64)', key: 'FK', comment: '接收人 → iot_employee.id' },
+        { name: 'idempotency_key', type: 'varchar(64)', key: 'UK', comment: 'sha256(event_id:recipient_id)' },
+        { name: 'status / attempts / next_retry_at', type: 'varchar/int/ts', comment: '投递状态 / 重试次数(上限5) / 下次重试' },
+      ],
+    },
+    {
+      id: 'iot_platform_audit_log',
+      domain: 'ops',
+      x: 720, y: 650, w: 265,
+      comment: '全平台操作审计日志表（工单/项目/标签/配置）',
+      indexes: ['PK: id', 'IDX: created_at', 'IDX: (module, action, operator_id)'],
+      columns: [
+        { name: 'id', type: 'varchar(64)', key: 'PK', comment: '审计日志 ID' },
+        { name: 'target_issue_id', type: 'int8', key: 'FK', comment: '关联工单 → iot_issue.id (SET NULL)' },
+        { name: 'operator_id', type: 'varchar(64)', key: 'SOFT', comment: '操作人ID ⇢ iot_employee.id' },
+        { name: 'module / action', type: 'varchar(16)', comment: '模块(ISSUE/PROJECT/TAG/CONFIG) / 动作' },
+        { name: 'target_key / target_name', type: 'varchar', comment: '目标编号快照 / 目标名称' },
+      ],
+    },
+    {
+      id: 'iot_command_action_log',
+      domain: 'ops',
+      x: 1035, y: 650, w: 270,
+      comment: '企微机器人极简2号命令执行审计与幂等表',
+      indexes: ['PK: idempotency_key', 'FK: target_issue_id → iot_issue.id (SET NULL)'],
+      columns: [
+        { name: 'idempotency_key', type: 'varchar(128)', key: 'PK', comment: '机器人命令幂等键' },
+        { name: 'target_issue_id', type: 'int8', key: 'FK', comment: '目标工单 → iot_issue.id (SET NULL)' },
+        { name: 'actor', type: 'varchar(64)', key: 'SOFT', comment: '触发命令员工ID ⇢ iot_employee.id' },
+        { name: 'action / target_id', type: 'varchar', comment: '白名单动作(claim/fix/close/create) / 编号快照' },
+        { name: 'before_json / after_json', type: 'jsonb', comment: '操作前状态快照 / 操作后卡片快照' },
+      ],
+    },
+
+    // Right Column Bottom: Standalone Infra Tables
+    {
+      id: 'iot_idempotency_record',
+      domain: 'infra',
+      x: 1350, y: 550, w: 190,
+      comment: '写操作幂等重放记录表（24小时TTL，无外键）',
+      indexes: ['PK: (actor_id, idempotency_key)', 'IDX: expires_at'],
+      columns: [
+        { name: 'actor_id', type: 'varchar(64)', key: 'PK', comment: '操作人 ID' },
+        { name: 'idempotency_key', type: 'varchar(128)', key: 'PK', comment: 'HTTP Idempotency-Key' },
+        { name: 'request_hash', type: 'varchar(64)', comment: '请求体 SHA256 哈希' },
+        { name: 'status_code / response_body', type: 'int/jsonb', comment: '首次响应缓存' },
+      ],
+    },
+    {
+      id: 'iot_sync_state',
+      domain: 'infra',
+      x: 1350, y: 710, w: 190,
+      comment: '外部目录同步游标与健康状态表（无外键）',
+      indexes: ['PK: key'],
+      columns: [
+        { name: 'key', type: 'varchar(64)', key: 'PK', comment: '同步任务标识' },
+        { name: 'cursor', type: 'varchar(255)', comment: '分页同步游标' },
+        { name: 'consecutive_failures', type: 'int4', comment: '连续失败次数（≥3降级）' },
+      ],
+    },
+    {
+      id: 'iot_app_config',
+      domain: 'infra',
+      x: 1350, y: 845, w: 190,
+      comment: '系统全局热配置表（超时关闭天数/MCP限流，无外键）',
+      indexes: ['PK: key'],
+      columns: [
+        { name: 'key', type: 'varchar(64)', key: 'PK', comment: '配置键（如 global）' },
+        { name: 'value_json', type: 'jsonb', comment: '配置值 JSON' },
+      ],
+    },
+  ];
+
+  // Edges: from (child / referencing) -> to (parent / referenced)
+  const EDGES = [
+    // Physical Foreign Keys (16)
+    { id: 'fk1', from: 'iot_tag', to: 'iot_tag_group', field: 'group_id', targetField: 'id', card: 'N:1', policy: 'RESTRICT', kind: 'fk', desc: '每个全局标签归属于一个标签分组' },
+    { id: 'fk2', from: 'iot_project', to: 'iot_employee', field: 'interface_user_id', targetField: 'id', card: 'N:1', policy: 'SET NULL', kind: 'fk', desc: '项目接口人/负责人（员工删除时置空）' },
+    { id: 'fk3', from: 'iot_member_profile', to: 'iot_employee', field: 'employee_id', targetField: 'id', card: '1:1', policy: 'RESTRICT', kind: 'fk', desc: '员工本地扩展档案（角色、MCP开关）' },
+    { id: 'fk4', from: 'iot_issue', to: 'iot_project', field: 'project_id', targetField: 'id', card: 'N:1', policy: 'RESTRICT', kind: 'fk', desc: '工单必须归属某个项目' },
+    { id: 'fk5', from: 'iot_issue', to: 'iot_issue', field: 'parent_issue_id', targetField: 'id', card: 'N:1', policy: 'RESTRICT', kind: 'fk', desc: '父子工单自关联树（最多支持 3 层）' },
+    { id: 'fk6', from: 'iot_issue', to: 'iot_employee', field: 'reporter_id', targetField: 'id', card: 'N:1', policy: 'RESTRICT', kind: 'fk', desc: '工单报告人/创建人' },
+    { id: 'fk7', from: 'iot_issue_detail', to: 'iot_issue', field: 'issue_id', targetField: 'id', card: '1:1', policy: 'CASCADE', kind: 'fk', desc: '工单大字段垂直分表，随主表级联删除' },
+    { id: 'fk8', from: 'iot_assignment', to: 'iot_issue', field: 'issue_id', targetField: 'id', card: 'N:1', policy: 'CASCADE', kind: 'fk', desc: '工单经办人关联记录，随工单级联删除' },
+    { id: 'fk9', from: 'iot_assignment', to: 'iot_employee', field: 'employee_id', targetField: 'id', card: 'N:1', policy: 'RESTRICT', kind: 'fk', desc: '经办人员工引用（与 issue_id 构成多对多）' },
+    { id: 'fk10', from: 'iot_ticket_event', to: 'iot_issue', field: 'issue_id', targetField: 'id', card: 'N:1', policy: 'CASCADE', kind: 'fk', desc: '工单状态/指派/评论变更时间轴' },
+    { id: 'fk11', from: 'iot_notification', to: 'iot_ticket_event', field: 'event_id', targetField: 'id', card: 'N:1', policy: 'CASCADE', kind: 'fk', desc: '触发该通知的工单事件（Outbox 源事件）' },
+    { id: 'fk12', from: 'iot_notification', to: 'iot_issue', field: 'issue_id', targetField: 'id', card: 'N:1', policy: 'CASCADE', kind: 'fk', desc: '通知关联的工单主表' },
+    { id: 'fk13', from: 'iot_notification', to: 'iot_employee', field: 'recipient_id', targetField: 'id', card: 'N:1', policy: 'RESTRICT', kind: 'fk', desc: '企微通知接收人' },
+    { id: 'fk14', from: 'iot_platform_audit_log', to: 'iot_issue', field: 'target_issue_id', targetField: 'id', card: 'N:1', policy: 'SET NULL', kind: 'fk', desc: '审计日志关联工单（删单后保留历史记录）' },
+    { id: 'fk15', from: 'iot_command_action_log', to: 'iot_issue', field: 'target_issue_id', targetField: 'id', card: 'N:1', policy: 'SET NULL', kind: 'fk', desc: '机器人命令关联工单（删单后保留幂等快照）' },
+    { id: 'fk16', from: 'iot_mcp_session', to: 'iot_employee', field: 'employee_id', targetField: 'id', card: 'N:1', policy: 'RESTRICT', kind: 'fk', desc: 'MCP OAuth 会话所属授权员工' },
+
+    // JSONB / Logical Soft References (6)
+    { id: 's1', from: 'iot_project', to: 'iot_employee', field: 'member_ids[]', targetField: 'id', card: 'JSONB', policy: 'SOFT', kind: 'soft', desc: '项目成员 ID 数组（JSONB 轻量存储，避免多一张关联表）' },
+    { id: 's2', from: 'iot_project', to: 'iot_tag', field: 'tag_ids[]', targetField: 'id', card: 'JSONB', policy: 'SOFT', kind: 'soft', desc: '项目绑定的全局标签 ID 数组' },
+    { id: 's3', from: 'iot_member_profile', to: 'iot_tag', field: 'tag_ids[]', targetField: 'id', card: 'JSONB', policy: 'SOFT', kind: 'soft', desc: '成员拥有的工种标签 ID 数组（上限 8 个）' },
+    { id: 's4', from: 'iot_ticket_event', to: 'iot_employee', field: 'operator_id', targetField: 'id', card: 'LOGICAL', policy: 'SOFT', kind: 'soft', desc: '事件操作人（允许写入 SYSTEM 自动任务标识，故不建物理外键）' },
+    { id: 's5', from: 'iot_platform_audit_log', to: 'iot_employee', field: 'operator_id', targetField: 'id', card: 'LOGICAL', policy: 'SOFT', kind: 'soft', desc: '平台操作人（兼容系统任务或离职历史快照）' },
+    { id: 's6', from: 'iot_command_action_log', to: 'iot_employee', field: 'actor', targetField: 'id', card: 'LOGICAL', policy: 'SOFT', kind: 'soft', desc: '企微机器人触发命令的员工 ID' },
+  ];
+
+  const HEADER_H = 34;
+  const ROW_H = 20;
+  const PAD_BOTTOM = 10;
+
+  const tableMap = new Map();
+  TABLES.forEach((t) => {
+    t.h = HEADER_H + t.columns.length * ROW_H + PAD_BOTTOM;
+    tableMap.set(t.id, t);
+  });
+
+  const svg = document.getElementById('er-svg');
+  const viewport = document.getElementById('viewport');
+  const nodesLayer = document.getElementById('nodes-layer');
+  const edgesLayer = document.getElementById('edges-layer');
+  const inspector = document.getElementById('inspector');
+
+  let selectedTableId = 'iot_issue';
+  let activeDomain = 'ALL';
+  let showSoft = true;
+  let scale = 1;
+  let tx = 0;
+  let ty = 0;
+
+  function svgEl(tag, attrs = {}) {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+    return el;
+  }
+
+  function edgeStyle(e) {
+    if (e.kind === 'soft') return { stroke: '#94a3b8', marker: 'url(#arrow-soft)', dash: '6 4' };
+    if (e.policy === 'CASCADE') return { stroke: '#e11d48', marker: 'url(#arrow-cascade)', dash: '' };
+    if (e.policy === 'SET NULL') return { stroke: '#d97706', marker: 'url(#arrow-setnull)', dash: '' };
+    return { stroke: '#4f46e5', marker: 'url(#arrow-restrict)', dash: '' };
+  }
+
+  function anchorPoint(fromT, toT, idxOffset = 0) {
+    const fc = { x: fromT.x + fromT.w / 2, y: fromT.y + fromT.h / 2 };
+    const tc = { x: toT.x + toT.w / 2, y: toT.y + toT.h / 2 };
+    const dx = tc.x - fc.x;
+    const dy = tc.y - fc.y;
+
+    let x1, y1, x2, y2;
+    if (Math.abs(dx) > Math.abs(dy) * 1.1) {
+      if (dx > 0) {
+        x1 = fromT.x + fromT.w; y1 = fc.y + idxOffset;
+        x2 = toT.x; y2 = tc.y + idxOffset;
+      } else {
+        x1 = fromT.x; y1 = fc.y + idxOffset;
+        x2 = toT.x + toT.w; y2 = tc.y + idxOffset;
+      }
+      const cx = (x1 + x2) / 2;
+      return { d: `M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}`, mx: cx, my: (y1 + y2) / 2 };
+    } else {
+      if (dy > 0) {
+        x1 = fc.x + idxOffset; y1 = fromT.y + fromT.h;
+        x2 = tc.x + idxOffset; y2 = toT.y;
+      } else {
+        x1 = fc.x + idxOffset; y1 = fromT.y;
+        x2 = tc.x + idxOffset; y2 = toT.y + toT.h;
+      }
+      const cy = (y1 + y2) / 2;
+      return { d: `M ${x1} ${y1} C ${x1} ${cy}, ${x2} ${cy}, ${x2} ${y2}`, mx: (x1 + x2) / 2, my: cy };
+    }
+  }
+
+  function renderDiagram() {
+    edgesLayer.innerHTML = '';
+    nodesLayer.innerHTML = '';
+
+    // Track pair offsets to prevent overlapping edges between same pair
+    const pairCount = new Map();
+
+    EDGES.forEach((e) => {
+      if (e.kind === 'soft' && !showSoft) return;
+      const fromT = tableMap.get(e.from);
+      const toT = tableMap.get(e.to);
+      const style = edgeStyle(e);
+
+      const g = svgEl('g', { class: 'edge-group', 'data-edge': e.id, 'data-from': e.from, 'data-to': e.to });
+
+      let pathD, lx, ly;
+      if (e.from === e.to) {
+        // Self-loop on top-left corner of iot_issue
+        const sx = fromT.x + 28;
+        const sy = fromT.y;
+        pathD = `M ${sx} ${sy} C ${sx - 24} ${sy - 54}, ${sx + 82} ${sy - 54}, ${sx + 58} ${sy}`;
+        lx = sx + 29;
+        ly = sy - 42;
+      } else {
+        const pairKey = [e.from, e.to].sort().join('|');
+        const idx = pairCount.get(pairKey) || 0;
+        pairCount.set(pairKey, idx + 1);
+        const offset = idx === 0 ? 0 : (idx % 2 === 1 ? 16 * Math.ceil(idx / 2) : -16 * (idx / 2));
+        const geom = anchorPoint(fromT, toT, offset);
+        pathD = geom.d;
+        lx = geom.mx;
+        ly = geom.my;
+      }
+
+      const path = svgEl('path', {
+        d: pathD,
+        fill: 'none',
+        stroke: style.stroke,
+        'stroke-width': e.kind === 'soft' ? '1.5' : '1.9',
+        'stroke-dasharray': style.dash,
+        'marker-end': style.marker,
+        opacity: e.kind === 'soft' ? '0.65' : '0.88',
+      });
+      g.appendChild(path);
+
+      // Compact label pill
+      const labelText = `${e.card}${e.policy === 'CASCADE' ? ' · CASCADE' : e.policy === 'SET NULL' ? ' · SET NULL' : ''}`;
+      const pillW = labelText.length * 6.3 + 12;
+      const rect = svgEl('rect', {
+        class: 'edge-label-bg',
+        x: lx - pillW / 2,
+        y: ly - 9,
+        width: pillW,
+        height: 17,
+      });
+      const text = svgEl('text', {
+        x: lx,
+        y: ly + 3,
+        'text-anchor': 'middle',
+        'font-size': '10',
+        'font-weight': '600',
+        fill: style.stroke,
+      });
+      text.textContent = labelText;
+
+      g.appendChild(rect);
+      g.appendChild(text);
+      edgesLayer.appendChild(g);
+    });
+
+    TABLES.forEach((t) => {
+      const dom = DOMAINS[t.domain];
+      const g = svgEl('g', {
+        class: 'table-node',
+        'data-id': t.id,
+        'data-domain': t.domain,
+        transform: `translate(${t.x}, ${t.y})`,
+      });
+
+      // Outer box
+      const box = svgEl('rect', {
+        class: 'node-box',
+        x: 0, y: 0, width: t.w, height: t.h,
+        rx: 10, ry: 10,
+        fill: '#ffffff',
+        stroke: dom.border,
+        'stroke-width': '1.5',
+      });
+      g.appendChild(box);
+
+      // Header bar
+      const header = svgEl('path', {
+        d: `M 0 10 Q 0 0 10 0 L ${t.w - 10} 0 Q ${t.w} 0 ${t.w} 10 L ${t.w} ${HEADER_H} L 0 ${HEADER_H} Z`,
+        fill: dom.soft,
+      });
+      g.appendChild(header);
+
+      const headerLine = svgEl('line', {
+        x1: 0, y1: HEADER_H, x2: t.w, y2: HEADER_H,
+        stroke: dom.border, 'stroke-width': '1',
+      });
+      g.appendChild(headerLine);
+
+      // Domain dot
+      const dot = svgEl('circle', { cx: 14, cy: HEADER_H / 2, r: 4.5, fill: dom.color });
+      g.appendChild(dot);
+
+      // Table name
+      const title = svgEl('text', {
+        x: 25, y: HEADER_H / 2 + 4,
+        'font-size': '12.5',
+        'font-weight': '700',
+        'font-family': 'ui-monospace, SFMono-Regular, Menlo, monospace',
+        fill: '#0f172a',
+      });
+      title.textContent = t.id;
+      g.appendChild(title);
+
+      // Columns
+      t.columns.forEach((col, i) => {
+        const cy = HEADER_H + 15 + i * ROW_H;
+        let offsetX = 10;
+
+        if (col.key) {
+          const isPk = col.key.includes('PK');
+          const isFk = col.key.includes('FK');
+          const isSoft = col.key === 'SOFT';
+          const badgeFill = isPk ? '#fef3c7' : isFk ? '#e0e7ff' : isSoft ? '#f1f5f9' : '#d1fae5';
+          const badgeColor = isPk ? '#b45309' : isFk ? '#3730a3' : isSoft ? '#475569' : '#065f46';
+          const bw = col.key.length * 6.2 + 8;
+
+          const bRect = svgEl('rect', {
+            x: offsetX, y: cy - 10, width: bw, height: 13, rx: 3,
+            fill: badgeFill,
+          });
+          const bTxt = svgEl('text', {
+            x: offsetX + bw / 2, y: cy - 0.5,
+            'text-anchor': 'middle',
+            'font-size': '8.5',
+            'font-weight': '700',
+            fill: badgeColor,
+          });
+          bTxt.textContent = col.key;
+          g.appendChild(bRect);
+          g.appendChild(bTxt);
+          offsetX += bw + 5;
+        }
+
+        const cName = svgEl('text', {
+          x: offsetX, y: cy,
+          'font-size': '11',
+          'font-family': 'ui-monospace, SFMono-Regular, Menlo, monospace',
+          fill: col.key ? '#0f172a' : '#475569',
+          'font-weight': col.key ? '600' : '400',
+        });
+        cName.textContent = col.name;
+        g.appendChild(cName);
+      });
+
+      g.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        selectTable(t.id);
+      });
+
+      nodesLayer.appendChild(g);
+    });
+
+    applyHighlightState();
+  }
+
+  function applyHighlightState() {
+    const visibleEdges = EDGES.filter((e) => showSoft || e.kind !== 'soft');
+    const relatedTables = new Set();
+    const relatedEdges = new Set();
+
+    if (selectedTableId) {
+      relatedTables.add(selectedTableId);
+      visibleEdges.forEach((e) => {
+        if (e.from === selectedTableId || e.to === selectedTableId) {
+          relatedEdges.add(e.id);
+          relatedTables.add(e.from);
+          relatedTables.add(e.to);
+        }
+      });
+    }
+
+    document.querySelectorAll('.table-node').forEach((el) => {
+      const id = el.getAttribute('data-id');
+      const dom = el.getAttribute('data-domain');
+      const domainMatch = activeDomain === 'ALL' || dom === activeDomain;
+      const selMatch = !selectedTableId || relatedTables.has(id);
+
+      el.classList.toggle('selected', id === selectedTableId);
+      el.classList.toggle('dimmed', !(domainMatch && selMatch));
+    });
+
+    document.querySelectorAll('.edge-group').forEach((el) => {
+      const id = el.getAttribute('data-edge');
+      const from = el.getAttribute('data-from');
+      const to = el.getAttribute('data-to');
+      const fromDom = tableMap.get(from).domain;
+      const toDom = tableMap.get(to).domain;
+      const domainMatch = activeDomain === 'ALL' || fromDom === activeDomain || toDom === activeDomain;
+      const selMatch = !selectedTableId || relatedEdges.has(id);
+
+      el.classList.toggle('highlighted', Boolean(selectedTableId && relatedEdges.has(id)));
+      el.classList.toggle('dimmed', !(domainMatch && selMatch));
+    });
+  }
+
+  function selectTable(id) {
+    selectedTableId = id;
+    applyHighlightState();
+    renderInspector(id);
+  }
+
+  function renderInspector(id) {
+    if (!id) {
+      inspector.innerHTML = `
+        <h2>点击左侧任意表查看详情</h2>
+        <p class="inspector-desc">选中表后，画布会自动高亮该表的全部上游依赖（外键指向的表）与下游被依赖表（引用该表的子表）。</p>
+        <div class="section-title">快速定位核心表</div>
+        ${['iot_issue', 'iot_issue_detail', 'iot_employee', 'iot_project', 'iot_notification', 'iot_tag'].map((tid) => {
+          const t = tableMap.get(tid);
+          return `<div class="rel-chip" onclick="selectTable('${tid}')"><code>${tid}</code><div class="rel-meta">${t.comment}</div></div>`;
+        }).join('')}
+      `;
+      return;
+    }
+
+    const t = tableMap.get(id);
+    const dom = DOMAINS[t.domain];
+    const outgoing = EDGES.filter((e) => e.from === id);
+    const incoming = EDGES.filter((e) => e.to === id && e.from !== id);
+
+    inspector.innerHTML = `
+      <h2>
+        <span>${t.id}</span>
+        <span class="domain-tag" style="background:${dom.soft};color:${dom.color};border:1px solid ${dom.border}">${dom.label}</span>
+      </h2>
+      <p class="inspector-desc">${t.comment}</p>
+
+      <div class="section-title">上游依赖（本表引用）<span>${outgoing.length}</span></div>
+      ${outgoing.length ? outgoing.map((e) => `
+        <div class="rel-chip" onclick="selectTable('${e.to}')">
+          <div><code>${e.field}</code> → <code>${e.to}.${e.targetField}</code></div>
+          <div class="rel-meta">
+            <span>${e.card}</span>
+            <span>·</span>
+            <span>${e.policy === 'SOFT' ? 'JSONB/逻辑弱关联' : 'ON DELETE ' + e.policy}</span>
+          </div>
+          <div class="rel-meta">${e.desc}</div>
+        </div>
+      `).join('') : '<div style="font-size:12px;color:#94a3b8">无上游外键依赖（基础主表或独立配置表）</div>'}
+
+      <div class="section-title">下游被依赖（被其他表引用）<span>${incoming.length}</span></div>
+      ${incoming.length ? incoming.map((e) => `
+        <div class="rel-chip" onclick="selectTable('${e.from}')">
+          <div><code>${e.from}.${e.field}</code> → <code>${e.targetField}</code></div>
+          <div class="rel-meta">
+            <span>${e.card}</span>
+            <span>·</span>
+            <span>${e.policy === 'SOFT' ? 'JSONB/逻辑弱关联' : 'ON DELETE ' + e.policy}</span>
+          </div>
+          <div class="rel-meta">${e.desc}</div>
+        </div>
+      `).join('') : '<div style="font-size:12px;color:#94a3b8">无下游表引用（叶子表）</div>'}
+
+      <div class="section-title">核心字段与键约束<span>${t.columns.length} 项</span></div>
+      <div class="col-list">
+        ${t.columns.map((c) => {
+          const badge = c.key
+            ? `<span class="key-badge ${c.key.includes('PK') ? 'kb-pk' : c.key.includes('FK') ? 'kb-fk' : c.key === 'SOFT' ? 'kb-soft' : 'kb-uk'}">${c.key}</span>`
+            : '';
+          return `
+            <div class="col-item">
+              <div class="col-top">
+                <span class="col-name">${badge}${c.name}</span>
+                <span class="col-type">${c.type}</span>
+              </div>
+              <div class="col-comment">${c.comment}</div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+
+      <div class="section-title">索引与唯一约束</div>
+      <div style="font-size:11.5px;color:#475569;font-family:ui-monospace,monospace;line-height:1.7">
+        ${t.indexes.map((ix) => `• ${ix}`).join('<br/>')}
+      </div>
+    `;
+  }
+
+  // Populate Matrices
+  function renderMatrices() {
+    const fkBody = document.getElementById('fk-matrix-body');
+    const softBody = document.getElementById('soft-matrix-body');
+
+    const fks = EDGES.filter((e) => e.kind === 'fk');
+    const softs = EDGES.filter((e) => e.kind === 'soft');
+
+    fkBody.innerHTML = fks.map((e, i) => {
+      const cls = e.policy === 'CASCADE' ? 'p-cascade' : e.policy === 'SET NULL' ? 'p-setnull' : 'p-restrict';
+      return `
+        <tr onclick="selectTable('${e.from}');window.scrollTo({top:0,behavior:'smooth'})" style="cursor:pointer">
+          <td>${i + 1}</td>
+          <td><code>${e.from}</code></td>
+          <td><code>${e.field}</code></td>
+          <td><code>${e.to}.${e.targetField}</code></td>
+          <td><strong>${e.card}</strong></td>
+          <td><span class="policy-badge ${cls}">${e.policy}</span></td>
+          <td>${e.desc}</td>
+        </tr>
+      `;
+    }).join('');
+
+    softBody.innerHTML = softs.map((e, i) => `
+      <tr onclick="selectTable('${e.from}');window.scrollTo({top:0,behavior:'smooth'})" style="cursor:pointer">
+        <td>${i + 1}</td>
+        <td><code>${e.from}</code></td>
+        <td><code>${e.field}</code></td>
+        <td><code>${e.to}.${e.targetField}</code></td>
+        <td><span class="policy-badge p-soft">${e.card}</span></td>
+        <td>${e.desc}</td>
+      </tr>
+    `).join('');
+  }
+
+  // Pan & Zoom
+  function updateTransform() {
+    viewport.setAttribute('transform', `translate(${tx}, ${ty}) scale(${scale})`);
+  }
+
+  const wrap = document.getElementById('canvas-wrap');
+  let dragging = false;
+  let startX = 0, startY = 0;
+
+  wrap.addEventListener('mousedown', (e) => {
+    if (e.target.closest('.table-node') || e.target.closest('.canvas-controls')) return;
+    dragging = true;
+    startX = e.clientX - tx;
+    startY = e.clientY - ty;
+  });
+
+  window.addEventListener('mousemove', (e) => {
+    if (!dragging) return;
+    tx = e.clientX - startX;
+    ty = e.clientY - startY;
+    updateTransform();
+  });
+
+  window.addEventListener('mouseup', () => { dragging = false; });
+
+  wrap.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.08 : 0.92;
+    scale = Math.min(2.2, Math.max(0.45, scale * factor));
+    updateTransform();
+  }, { passive: false });
+
+  svg.addEventListener('click', () => selectTable(null));
+
+  document.getElementById('zoom-in').addEventListener('click', () => {
+    scale = Math.min(2.2, scale * 1.15);
+    updateTransform();
+  });
+  document.getElementById('zoom-out').addEventListener('click', () => {
+    scale = Math.max(0.45, scale * 0.85);
+    updateTransform();
+  });
+  document.getElementById('zoom-reset').addEventListener('click', () => {
+    scale = 1; tx = 0; ty = 0;
+    updateTransform();
+  });
+
+  document.getElementById('toggle-soft').addEventListener('click', (e) => {
+    showSoft = !showSoft;
+    e.currentTarget.classList.toggle('active', showSoft);
+    renderDiagram();
+  });
+
+  document.getElementById('clear-selection').addEventListener('click', () => {
+    selectTable(null);
+  });
+
+  document.querySelectorAll('#domain-filters .btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#domain-filters .btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeDomain = btn.getAttribute('data-domain');
+      applyHighlightState();
+    });
+  });
+
+  // Expose for inline onclick
+  window.selectTable = selectTable;
+
+  renderDiagram();
+  renderInspector(selectedTableId);
+  renderMatrices();
+</script>
+</body>
+</html>

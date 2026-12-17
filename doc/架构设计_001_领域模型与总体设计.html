@@ -1,0 +1,1648 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta content="width=device-width, initial-scale=1.0" name="viewport">
+<title>工单系统 V2 · 总体技术架构与领域设计</title>
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f4f6fa; --surface:#ffffff; --ink:#1e293b; --ink-2:#475569; --ink-3:#94a3b8;
+    --line:#e2e8f0; --accent:#4f46e5; --accent-soft:#eef2ff; --accent-line:#c7d2fe;
+    --rose:#e11d48; --rose-soft:#fff1f2; --rose-line:#fecdd3;
+    --sky:#0284c7; --sky-soft:#f0f9ff; --sky-line:#bae6fd;
+    --emerald:#059669; --emerald-soft:#ecfdf5; --emerald-line:#a7f3d0;
+    --amber:#d97706; --amber-soft:#fffbeb; --amber-line:#fde68a;
+    --zinc:#71717a; --zinc-soft:#f4f4f5; --violet:#7c3aed; --violet-soft:#f5f3ff;
+    --code-bg:#f8fafc; --side-w:256px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:15px/1.75 Inter,-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:.85em;background:var(--code-bg);
+    border:1px solid var(--line);border-radius:5px;padding:.1em .4em;color:var(--ink-2)}
+  pre{margin:10px 0;padding:13px 15px;background:#0f172a;color:#e2e8f0;border:1px solid #1e293b;border-radius:11px;
+    overflow-x:auto;font:12px/1.65 ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+  pre.light{background:var(--code-bg);color:var(--ink-2);border-color:var(--line)}
+  pre code{border:0;background:none;padding:0;color:inherit;font-size:inherit}
+  ::-webkit-scrollbar{width:6px;height:6px}
+  ::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:99px}
+
+  .layout{display:flex;min-height:100vh}
+  .side{position:fixed;inset:0 auto 0 0;width:var(--side-w);background:var(--surface);
+    border-right:1px solid var(--line);display:flex;flex-direction:column;z-index:40;overflow-y:auto}
+  .main{flex:1;margin-left:var(--side-w);padding:32px 38px 88px;min-width:0}
+  .col{max-width:1040px;margin:0 auto}
+
+  /* ===== 侧边栏 ===== */
+  .brand{display:flex;gap:10px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+  .brand .logo{width:34px;height:34px;border-radius:9px;flex:none;
+    background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;display:flex;align-items:center;justify-content:center}
+  .brand b{font-size:13.5px;letter-spacing:-.01em}
+  .brand small{display:block;font-size:11px;color:var(--ink-3)}
+  .doc-switch{padding:12px 12px 4px;display:grid;gap:6px}
+  .doc-switch a{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:9px;font-size:12.5px;font-weight:600;color:var(--ink-2);border:1px solid transparent}
+  .doc-switch a:hover{background:var(--accent-soft);text-decoration:none;color:var(--accent)}
+  .doc-switch a.this{background:var(--accent-soft);color:var(--accent);border-color:var(--accent-line)}
+  .doc-switch .ico{width:16px;height:16px;flex:none;opacity:.85}
+  .toc{padding:10px 12px 24px;flex:1}
+  .toc .cap{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--ink-3);padding:6px 10px;text-transform:uppercase}
+  .toc .grp{font-size:10.5px;font-weight:800;color:var(--accent);padding:10px 10px 3px;letter-spacing:.06em;text-transform:uppercase}
+  .toc a{display:block;padding:5px 10px;border-radius:8px;font-size:12.5px;color:var(--ink-2);border-left:2px solid transparent}
+  .toc a:hover{background:var(--accent-soft);text-decoration:none}
+  .toc a.on{color:var(--accent);background:var(--accent-soft);border-left-color:var(--accent);font-weight:600}
+  .toc a.hot{color:var(--rose)}
+  .toc a.hot.on{background:var(--rose-soft);border-left-color:var(--rose);color:var(--rose)}
+  .foot-note{padding:12px 16px;border-top:1px solid var(--line);font-size:11px;color:var(--ink-3);line-height:1.6}
+
+  /* ===== Hero & Section ===== */
+  .hero{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:28px 30px;margin-bottom:24px;position:relative;overflow:hidden}
+  .hero::after{content:"";position:absolute;top:0;right:0;width:280px;height:100%;background:radial-gradient(circle at 90% 10%,rgba(79,70,229,.08),transparent 70%);pointer-events:none}
+  .hero .kicker{font-size:12px;font-weight:700;letter-spacing:.12em;color:var(--accent);text-transform:uppercase}
+  .hero h1{margin:6px 0 10px;font-size:26px;line-height:1.3;letter-spacing:-.02em;font-weight:800}
+  .hero p{margin:0;color:var(--ink-2);max-width:74ch}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;border:1px solid var(--line);background:var(--code-bg);color:var(--ink-2)}
+  .chip.dot::before{content:"";width:7px;height:7px;border-radius:99px;background:var(--emerald)}
+  .chip.hot{background:var(--rose-soft);color:var(--rose);border-color:var(--rose-line)}
+
+  .part-banner{display:flex;align-items:center;gap:12px;margin:28px 0 14px;padding:10px 16px;border-radius:12px;
+    background:linear-gradient(90deg,#eef2ff,#f8fafc);border:1px solid var(--accent-line)}
+  .part-banner .ptag{font-size:11px;font-weight:800;letter-spacing:.1em;padding:3px 10px;border-radius:99px;background:var(--accent);color:#fff;white-space:nowrap}
+  .part-banner b{font-size:14.5px;color:var(--ink)}
+  .part-banner span{font-size:12.5px;color:var(--ink-2)}
+
+  section{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:26px 30px;margin-bottom:22px;scroll-margin-top:16px}
+  section>h2{display:flex;align-items:baseline;gap:12px;margin:0 0 6px;font-size:19.5px;letter-spacing:-.01em;font-weight:800}
+  section>h2 .no{color:var(--accent);font-size:14px;font-weight:800}
+  section>.lead{margin:0 0 18px;color:var(--ink-2)}
+  h3{margin:24px 0 10px;font-size:15.5px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  h3:first-of-type{margin-top:6px}
+  h4{margin:16px 0 6px;font-size:13.5px;font-weight:700;color:var(--ink)}
+  p{font-size:14px;color:var(--ink-2);margin:6px 0 10px}
+
+  /* ===== 卡片与徽章 ===== */
+  .grid{display:grid;gap:14px}
+  .grid>*{min-width:0}
+  .g2{grid-template-columns:repeat(2,1fr)}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g4{grid-template-columns:repeat(4,1fr)}
+  .card{border:1px solid var(--line);border-radius:13px;padding:16px 18px;background:var(--surface)}
+  .card.hot{border:1.5px solid var(--rose-line);background:linear-gradient(180deg,#fff1f2,#ffffff 65%)}
+  .card .cap{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+  .card p{margin:0;font-size:13.5px}
+  .card ul{margin:6px 0 0;padding-left:18px;font-size:13.5px;color:var(--ink-2)}
+  .card ul li::marker{color:var(--accent)}
+
+  .b{display:inline-flex;align-items:center;font-size:11px;font-weight:700;padding:2px 9px;border-radius:99px;border:1px solid;white-space:nowrap}
+  .b.id{background:var(--accent-soft);color:var(--accent);border-color:var(--accent-line);font-family:ui-monospace,Menlo,monospace;font-size:10.5px}
+  .b.entity{background:var(--violet-soft);color:var(--violet);border-color:#ddd6fe}
+  .b.svc{background:var(--sky-soft);color:var(--sky);border-color:var(--sky-line)}
+  .b.ok{background:var(--emerald-soft);color:var(--emerald);border-color:var(--emerald-line)}
+  .b.warn{background:var(--amber-soft);color:var(--amber);border-color:var(--amber-line)}
+  .b.stop,.b.hot{background:var(--rose-soft);color:var(--rose);border-color:var(--rose-line)}
+  .b.new{background:var(--rose);color:#fff;border-color:var(--rose)}
+  .b.z{background:var(--zinc-soft);color:var(--zinc);border-color:#e4e4e7}
+
+  /* HTTP Method Badges */
+  .m{display:inline-flex;align-items:center;justify-content:center;min-width:52px;font:700 11px/1 ui-monospace,Menlo,monospace;
+    padding:4px 8px;border-radius:6px;letter-spacing:.03em}
+  .m.get{background:#dbeafe;color:#1d4ed8}
+  .m.post{background:#d1fae5;color:#047857}
+  .m.put{background:#fef3c7;color:#b45309}
+  .m.patch{background:#ede9fe;color:#6d28d9}
+  .m.mcp{background:#ffe4e6;color:#be123c}
+
+  /* ===== 表格 ===== */
+  .tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;margin:10px 0}
+  table{width:100%;border-collapse:collapse;font-size:13px;background:var(--surface)}
+  th{background:var(--code-bg);text-align:left;font-weight:700;color:var(--ink-2);padding:9px 13px;white-space:nowrap;border-bottom:1px solid var(--line)}
+  td{padding:9px 13px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--ink-2)}
+  tr:last-child td{border-bottom:0}
+  td b{color:var(--ink)}
+  td code,th code{white-space:nowrap}
+
+  /* ===== SVG 架构图容器 ===== */
+  .diagram-card{border:1.5px solid var(--line);border-radius:14px;background:#fcfdff;padding:16px 16px 12px;margin:14px 0 18px;overflow-x:auto}
+  .diagram-card.featured{border-color:var(--accent-line);box-shadow:0 6px 24px -10px rgba(79,70,229,.16)}
+  .diagram-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+  .diagram-head .title{font-size:14px;font-weight:800;color:var(--ink);display:flex;align-items:center;gap:8px}
+  .diagram-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--ink-2)}
+  .diagram-legend span{display:inline-flex;align-items:center;gap:5px}
+  .diagram-legend i{display:inline-block;width:12px;height:12px;border-radius:3px}
+  .diagram-svg{display:block;width:100%;min-width:780px;height:auto}
+  .diagram-cap{font-size:12px;color:var(--ink-3);margin:8px 0 0;text-align:center}
+
+  /* ===== API 端点卡片 ===== */
+  .ep{border:1px solid var(--line);border-radius:13px;overflow:hidden;margin:12px 0}
+  .ep.hot{border-color:var(--rose-line)}
+  .ep-head{display:flex;align-items:center;gap:10px;padding:10px 15px;background:var(--code-bg);border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .ep.hot .ep-head{background:linear-gradient(90deg,#fff1f2,#f8fafc 65%)}
+  .ep-path{font:700 13px/1.4 ui-monospace,"SF Mono",Menlo,monospace;color:var(--ink)}
+  .ep-desc{font-size:12.5px;color:var(--ink-2);margin-left:auto}
+  .ep-body{padding:12px 15px}
+  .ep-meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:12px;color:var(--ink-2)}
+  .ep-io{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .ep-io>div{min-width:0}
+  .ep-io .lbl{font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--ink-3);text-transform:uppercase;margin-bottom:4px}
+  .ep-io pre{margin:0;max-height:310px;font-size:11.5px}
+
+  /* ===== 其他复用样式 ===== */
+  .arch{display:grid;gap:10px;margin:12px 0 6px}
+  .layer{border:1.5px solid var(--line);border-radius:13px;padding:12px 14px;background:var(--surface)}
+  .layer .tag{font-size:10.5px;font-weight:800;letter-spacing:.1em;color:var(--ink-3);text-transform:uppercase;margin-bottom:8px}
+  .boxes{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .box{border:1px solid var(--accent-line);background:var(--accent-soft);color:var(--accent);border-radius:9px;padding:6px 12px;font-size:12.5px;font-weight:600}
+  .box.sub{border-color:var(--line);background:var(--code-bg);color:var(--ink-2)}
+  .box.ext{border-style:dashed;border-color:#fcd34d;background:var(--amber-soft);color:#92400e}
+  .box.db{border-color:var(--emerald-line);background:var(--emerald-soft);color:#065f46}
+  .box.hot{border:1.5px solid var(--rose);background:var(--rose-soft);color:var(--rose)}
+  .box.wecom{border-color:var(--emerald-line);background:var(--emerald-soft);color:#047857}
+  .arrow{display:block;text-align:center;color:var(--ink-3);font-size:12.5px;line-height:1.2;margin:-3px 0}
+
+  .domain{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px 0}
+  .dbox{border:1.5px solid var(--line);border-radius:12px;padding:12px 10px;text-align:center;background:var(--surface)}
+  .dbox b{display:block;font-size:14px;margin-bottom:2px}
+  .dbox small{font-size:11px;color:var(--ink-3);line-height:1.5;display:block}
+  .dbox .n{font-size:10px;font-weight:800;letter-spacing:.08em;color:#fff;border-radius:6px;padding:1px 7px;display:inline-block;margin-bottom:7px}
+  .dbox.people .n{background:var(--violet)} .dbox.people b{color:var(--violet)}
+  .dbox.role .n{background:var(--sky)} .dbox.role b{color:var(--sky)}
+  .dbox.project .n{background:var(--amber)} .dbox.project b{color:var(--amber)}
+  .dbox.issue .n{background:var(--accent)} .dbox.issue b{color:var(--accent)}
+  .dbox.notify .n{background:var(--emerald)} .dbox.notify b{color:var(--emerald)}
+
+  .entity{border:1px solid var(--line);border-radius:13px;overflow:hidden;margin-bottom:14px}
+  .entity-head{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--code-bg);border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .entity-head b{font-size:14px}
+  .entity-head .mono{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--ink-3)}
+  .entity-body{padding:14px 16px}
+  .inv{margin:10px 0 0;padding:9px 12px;background:var(--violet-soft);border:1px solid #ddd6fe;border-radius:9px;font-size:12.5px;color:#5b21b6}
+  .inv b{color:#6d28d9}
+  .flag{font-size:12.5px;border:1px solid var(--amber-line);background:var(--amber-soft);color:#92400e;border-radius:10px;padding:10px 13px;margin:10px 0}
+  .flag.hot{border-color:var(--rose-line);background:var(--rose-soft);color:#9f1239}
+
+  .fsm{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:12px 0 4px}
+  .st{border-radius:10px;padding:8px 15px;font-size:13px;font-weight:700;border:1.5px solid}
+  .st.open{background:var(--zinc-soft);border-color:#d4d4d8;color:#3f3f46}
+  .st.prog{background:var(--sky-soft);border-color:var(--sky-line);color:#0369a1}
+  .st.done{background:var(--emerald-soft);border-color:var(--emerald-line);color:#047857}
+  .st.closed{background:var(--accent-soft);border-color:var(--accent-line);color:#4338ca}
+  .tr{display:flex;flex-direction:column;align-items:center;min-width:66px}
+  .tr .arr{color:var(--ink-3);font-size:15px;line-height:1}
+  .tr small{font-size:10px;color:var(--ink-3);text-align:center;line-height:1.4;margin-top:2px}
+
+  .pipe{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin:12px 0 4px}
+  .pc{flex:1;min-width:125px;border:1.5px solid var(--accent-line);background:var(--accent-soft);border-radius:11px;padding:9px 11px}
+  .pc b{display:block;font-size:12.5px;color:var(--accent)}
+  .pc small{font-size:11px;color:var(--ink-2);line-height:1.5;display:block}
+  .pa{display:flex;align-items:center;color:var(--ink-3);font-size:14px}
+
+  .tasks{display:grid;gap:0;counter-reset:tk;margin:8px 0 0}
+  .task{display:grid;grid-template-columns:28px 1fr;gap:10px;padding:9px 0;border-top:1px dashed var(--line)}
+  .task:first-child{border-top:0}
+  .task::before{counter-increment:tk;content:counter(tk);width:24px;height:24px;border-radius:7px;background:var(--accent);
+    color:#fff;font-size:11.5px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:2px}
+  .task .tb{min-width:0;font-size:13.5px;color:var(--ink-2)}
+  .task .tb b{color:var(--ink)}
+  .task .tb .who{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:6px;margin-right:6px;vertical-align:1px}
+
+  .mono-list{margin:6px 0 0;padding-left:18px;font-size:13.5px;color:var(--ink-2)}
+  .mono-list li::marker{color:var(--accent)}
+  footer{color:var(--ink-3);font-size:12px;padding:12px 4px 0;text-align:center}
+
+  .side-toggle{display:none}
+  @media (max-width:960px){
+    .main{margin-left:0;padding:20px 16px 64px}
+    .side{transform:translateX(-100%);transition:.25s;width:280px}
+    .side.open{transform:none;box-shadow:0 0 40px rgba(15,23,42,.18)}
+    .side-toggle{display:flex;position:fixed;top:12px;right:14px;z-index:50;width:40px;height:40px;border-radius:11px;
+      background:var(--surface);border:1px solid var(--line);align-items:center;justify-content:center;color:var(--ink-2);cursor:pointer}
+    .g2,.g3,.g4,.ep-io{grid-template-columns:1fr}
+    .domain{grid-template-columns:1fr 1fr}
+    .hero{padding:22px 18px}
+    section{padding:20px 16px}
+    .ep-desc{margin-left:0;width:100%}
+  }
+  @media print{.side,.side-toggle{display:none}.main{margin:0}.ep-io pre{max-height:none}}
+</style>
+</head>
+<body>
+<button aria-label="打开目录" class="side-toggle" onclick="document.querySelector('.side').classList.toggle('open')">
+  <svg fill="none" height="18" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="18"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+</button>
+
+<div class="layout">
+  <!-- ============ 侧边栏 ============ -->
+  <aside class="side">
+    <div class="brand">
+      <div class="logo"><svg fill="none" height="17" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" width="17"><path d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div><b>TickPatch</b><small>工单系统 V2 · 总体架构</small></div>
+    </div>
+    <nav class="doc-switch">
+      <a href="需求文档_001_工单系统.html"><svg class="ico" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12h6m-6 4h6M9 8h6M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z"/></svg>需求文档（V2 最新）</a>
+      <a class="this" href="#"><svg class="ico" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>架构设计与 API 契约<span class="b z" style="margin-left:auto">本页</span></a>
+    </nav>
+    <nav class="toc" id="toc">
+      <div class="grp">总 · 架构全景</div>
+      <a href="#s1">1 · 整体技术架构图（总图）</a>
+      <a href="#s1-1">　1.1 架构核心原则</a>
+      <a href="#s1-2">　1.2 需求驱动与架构回应</a>
+      <a href="#s2">2 · 分层依赖与运行时模型</a>
+      <a href="#s2-1">　2.1 洁净分层与依赖倒置</a>
+      <a href="#s2-2">　2.2 运行时进程与后台任务</a>
+
+      <div class="grp">分 · 核心子系统实现</div>
+      <a href="#s3">3 · 核心链路深度实现</a>
+      <a class="hot" href="#s3-1">　3.1 Agent-MCP 接入（重点）</a>
+      <a class="hot" href="#s3-1-tech">　　↳ 3.1.1 内部接口方案（重点处理）</a>
+      <a href="#s3-2">　3.2 写路径、幂等与原子认领</a>
+      <a href="#s3-3">　3.3 通知投递（Outbox）</a>
+      <a href="#s3-4">　3.4 员工目录同步与降级</a>
+      <a class="hot" href="#s3-5">　3.5 企微机器人命令接入（重点处理）</a>
+      <a href="#s3-6">　3.6 状态流转配置与流水线</a>
+
+      <div class="grp">分 · 领域与数据</div>
+      <a href="#s4">4 · 领域模型与数据架构</a>
+      <a href="#s4-1">　4.1 五大领域概念全景</a>
+      <a href="#s4-2">　4.2 核心实体与聚合根</a>
+      <a href="#s4-3">　4.3 工单状态机与拦截守卫</a>
+      <a href="#s4-4">　4.4 PostgreSQL 表结构</a>
+      <a href="#s4-5">　4.5 全链路概念联动走查</a>
+
+      <div class="grp">分 · API 与契约</div>
+      <a href="#s5">5 · API 层面与出入参设计</a>
+      <a href="#s5-1">　5.1 协议规范与可行动错误码</a>
+      <a href="#s5-2">　5.2 REST API 核心出入参</a>
+      <a class="hot" href="#s5-3">　5.3 MCP Server 工具契约</a>
+      <a href="#s5-4">　5.4 机器人入站接口契约</a>
+
+      <div class="grp">分 · 运维与治理</div>
+      <a href="#s6">6 · 安全、部署与故障模式</a>
+      <a href="#s7">7 · 代码结构与关键决策</a>
+    </nav>
+    <div class="foot-note">严格对齐《需求文档_001_工单系统》（2026-11-25 决策 Q1–Q7）<br>技术栈：FastAPI · PostgreSQL · React · MCP</div>
+  </aside>
+
+  <!-- ============ 主内容 ============ -->
+  <main class="main"><div class="col">
+
+    <header class="hero">
+      <div class="kicker">TickPatch · Feature 001 · Deep Technical Architecture</div>
+      <h1>总体技术架构、领域模型与 API 契约设计</h1>
+      <p>本文采用<b>「先总后分」</b>结构，严格对齐 2026-11-25 最新需求（含 FR-001 ~ FR-043 与拍板决策 Q1–Q7）：先给出<b>整体技术架构全景图</b>与分层运行时总览，再逐一展开 <b>Agent-MCP 接入（本期重点）</b>、写路径与原子认领、Outbox 通知、员工同步、机器人命令、状态流转配置的深度实现，最后落到<b>领域模型、表结构与完整 API / MCP 出入参契约</b>。</p>
+      <div class="meta">
+        <span class="chip dot">FastAPI + PostgreSQL + React + MCP Server</span>
+        <span class="chip hot">本期重点 · 三端同源 + MCP 一等渠道</span>
+        <span class="chip">更新 · 2026-11-25</span>
+        <span class="chip">覆盖 · FR-001 ~ FR-043 / Q1–Q7</span>
+      </div>
+    </header>
+
+    <!-- ================================================================ -->
+    <!-- 总篇 -->
+    <!-- ================================================================ -->
+    <div class="part-banner">
+      <span class="ptag">总篇 · OVERVIEW</span>
+      <b>先看全局</b>
+      <span>一张图看清 3 个渠道、6 个层次、2 个外部系统与 3 个后台任务的协作关系</span>
+    </div>
+
+    <!-- ==================== 1 整体技术架构图 ==================== -->
+    <section id="s1">
+      <h2><span class="no">01</span>整体技术架构图（总图）</h2>
+      <p class="lead"><b>一句话架构</b>：以「<b>接口即产品、三端同源收敛</b>」为核心原则——Web 工作台、企微机器人「极简2号」、<b>AI 客户端（Claude Code / Codex 经系统统一 MCP Server）</b>三个入口共用同一套 FastAPI 应用编排层与纯 Python 领域层；工单数据、员工只读快照、Outbox 通知台账与幂等审计同库落盘 PostgreSQL；凭据与外部调用全部收敛在服务端。</p>
+
+      <!-- 核心高清 SVG 技术架构总图 -->
+      <div class="diagram-card featured">
+        <div class="diagram-head">
+          <div class="title">
+            <span class="b id">ARCH-01</span>
+            TickPatch V2 · 整体技术架构全景图
+          </div>
+          <div class="diagram-legend">
+            <span><i style="background:#eef2ff;border:1.5px solid #4f46e5"></i>核心业务/应用层</span>
+            <span><i style="background:#fff1f2;border:1.5px solid #e11d48"></i>本期重点（MCP 链路）</span>
+            <span><i style="background:#ecfdf5;border:1.5px solid #059669"></i>数据/Outbox/企微</span>
+            <span><i style="background:#fffbeb;border:1.5px dashed #d97706"></i>外部依赖服务</span>
+          </div>
+        </div>
+
+        <svg aria-label="TickPatch V2 整体技术架构全景图" class="diagram-svg" role="img" viewBox="0 0 960 720" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arr-slate" markerHeight="6" markerWidth="6" orient="auto-start-reverse" refX="8" refY="5" viewBox="0 0 10 10">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+            </marker>
+            <marker id="arr-indigo" markerHeight="6" markerWidth="6" orient="auto-start-reverse" refX="8" refY="5" viewBox="0 0 10 10">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#4f46e5"/>
+            </marker>
+            <marker id="arr-rose" markerHeight="6" markerWidth="6" orient="auto-start-reverse" refX="8" refY="5" viewBox="0 0 10 10">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48"/>
+            </marker>
+            <marker id="arr-emerald" markerHeight="6" markerWidth="6" orient="auto-start-reverse" refX="8" refY="5" viewBox="0 0 10 10">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+            </marker>
+            <marker id="arr-amber" markerHeight="6" markerWidth="6" orient="auto-start-reverse" refX="8" refY="5" viewBox="0 0 10 10">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+            </marker>
+            <filter height="112%" id="shadow" width="108%" x="-4%" y="-4%">
+              <feDropShadow dx="0" dy="2" flood-color="#0f172a" flood-opacity="0.05" stdDeviation="2.5"/>
+            </filter>
+          </defs>
+
+          <!-- 背景底色 -->
+          <rect fill="#fcfdff" height="720" rx="12" width="960" x="0" y="0"/>
+
+          <!-- ==================== LAYER 1: 接入渠道层 ==================== -->
+          <rect fill="#f8fafc" height="92" rx="12" stroke="#cbd5e1" stroke-width="1.2" width="928" x="16" y="14"/>
+          <text fill="#64748b" font-size="11" font-weight="800" letter-spacing="1" x="30" y="34">L1 · 接入渠道层（三类一等入口）</text>
+
+          <!-- 渠道1: Web -->
+          <rect fill="#ffffff" filter="url(#shadow)" height="50" rx="9" stroke="#94a3b8" stroke-width="1.3" width="275" x="30" y="44"/>
+          <text fill="#1e293b" font-size="13" font-weight="700" x="44" y="65">Web 工作台（React SPA）</text>
+          <text fill="#64748b" font-size="11" x="44" y="83">树形列表 · 原子拆解 · 流程配置 · 通知台账</text>
+
+          <!-- 渠道2: 企微机器人 -->
+          <rect fill="#ecfdf5" filter="url(#shadow)" height="50" rx="9" stroke="#10b981" stroke-width="1.4" width="275" x="325" y="44"/>
+          <text fill="#065f46" font-size="13" font-weight="700" x="339" y="65">企微机器人「极简2号」</text>
+          <text fill="#047857" font-size="11" x="339" y="83">私聊 bug list 查单 · bug new 表单 · 通知卡片</text>
+
+          <!-- 渠道3: Agent MCP (重点) -->
+          <rect fill="#fff1f2" filter="url(#shadow)" height="50" rx="9" stroke="#e11d48" stroke-width="2" width="308" x="620" y="44"/>
+          <rect fill="#e11d48" height="18" rx="9" width="66" x="854" y="50"/>
+          <text fill="#ffffff" font-size="10" font-weight="700" text-anchor="middle" x="887" y="62.5">本期重点</text>
+          <text fill="#be123c" font-size="13" font-weight="800" x="634" y="65">AI 客户端（Claude Code / Codex）</text>
+          <text fill="#9f1239" font-size="11" x="634" y="83">直连统一 MCP Server · 零令牌 · 拉取/认领/回写</text>
+
+          <!-- 向下箭头 L1 -> L2 -->
+          <line marker-end="url(#arr-slate)" stroke="#64748b" stroke-width="1.5" x1="168" x2="168" y1="94" y2="128"/>
+          <text fill="#475569" font-size="10" x="174" y="116">HTTPS /api/*</text>
+          <line marker-end="url(#arr-emerald)" stroke="#059669" stroke-width="1.5" x1="462" x2="462" y1="94" y2="128"/>
+          <text fill="#047857" font-size="10" x="468" y="116">/hermes/v1/*</text>
+          <line marker-end="url(#arr-rose)" stroke="#e11d48" stroke-width="1.8" x1="774" x2="774" y1="94" y2="128"/>
+          <text fill="#be123c" font-size="10" font-weight="700" x="780" y="116">Streamable HTTP /mcp</text>
+
+          <!-- ==================== LAYER 2: 网关与入站适配层 ==================== -->
+          <rect fill="#ffffff" height="92" rx="12" stroke="#c7d2fe" stroke-width="1.4" width="928" x="16" y="130"/>
+          <text fill="#4f46e5" font-size="11" font-weight="800" letter-spacing="1" x="30" y="150">L2 · 网关与统一入站适配层（Nginx + FastAPI Inbound Adapters + 横切中间件）</text>
+
+          <!-- 入站1: REST Router -->
+          <rect fill="#f8fafc" height="50" rx="8" stroke="#cbd5e1" stroke-width="1.2" width="215" x="30" y="160"/>
+          <text fill="#1e293b" font-size="12" font-weight="700" x="42" y="180">REST API Router (/api/*)</text>
+          <text fill="#64748b" font-size="10.5" x="42" y="197">X-Operator-Id · If-Match · DTO</text>
+
+          <!-- 入站2: Hermes Inbound -->
+          <rect fill="#ecfdf5" height="50" rx="8" stroke="#6ee7b7" stroke-width="1.2" width="215" x="257" y="160"/>
+          <text fill="#065f46" font-size="12" font-weight="700" x="269" y="180">Hermes 命令适配 (/hermes/v1)</text>
+          <text fill="#047857" font-size="10.5" x="269" y="197">读写双令牌 · 5s 超时 · 动作白名单</text>
+
+          <!-- 入站3: MCP Server -->
+          <rect fill="#fff1f2" height="50" rx="8" stroke="#fb7185" stroke-width="1.6" width="235" x="484" y="160"/>
+          <text fill="#be123c" font-size="12" font-weight="800" x="496" y="180">统一 MCP Server (/mcp)</text>
+          <text fill="#9f1239" font-size="10.5" x="496" y="197">极简2号登录授权 · 8 Tools(禁关) · 2 Res</text>
+
+          <!-- 横切中间件 -->
+          <rect fill="#eef2ff" height="50" rx="8" stroke="#818cf8" stroke-width="1.2" width="197" x="731" y="160"/>
+          <text fill="#3730a3" font-size="12" font-weight="700" x="743" y="180">横切安全与治理中间件</text>
+          <text fill="#4f46e5" font-size="10.5" x="743" y="197">限流 60/min · 幂等键 · 停用熔断</text>
+
+          <!-- 向下收敛箭头 L2 -> L3 -->
+          <line marker-end="url(#arr-indigo)" stroke="#4f46e5" stroke-width="1.4" x1="138" x2="380" y1="210" y2="246"/>
+          <line marker-end="url(#arr-emerald)" stroke="#059669" stroke-width="1.4" x1="364" x2="450" y1="210" y2="246"/>
+          <line marker-end="url(#arr-rose)" stroke="#e11d48" stroke-width="1.7" x1="600" x2="530" y1="210" y2="246"/>
+          <rect fill="#eef2ff" height="17" rx="8" stroke="#c7d2fe" width="300" x="330" y="224"/>
+          <text fill="#4338ca" font-size="10" font-weight="700" text-anchor="middle" x="480" y="236">三端全部收敛至同一应用服务（FR-032 零分叉）</text>
+
+          <!-- ==================== LAYER 3: 应用编排层 ==================== -->
+          <rect fill="#eef2ff" height="84" rx="12" stroke="#818cf8" stroke-width="1.5" width="928" x="16" y="248"/>
+          <text fill="#3730a3" font-size="11" font-weight="800" letter-spacing="1" x="30" y="268">L3 · 应用编排层（application/ · 事务边界 · 幂等重放 · 审计归属注入）</text>
+
+          <rect fill="#ffffff" height="44" rx="8" stroke="#a5b4fc" stroke-width="1.2" width="172" x="30" y="277"/>
+          <text fill="#312e81" font-size="12" font-weight="700" text-anchor="middle" x="116" y="296">IssueService</text>
+          <text fill="#64748b" font-size="10" text-anchor="middle" x="116" y="311">建单·拆解·认领·流转·回写</text>
+
+          <rect fill="#ffffff" height="44" rx="8" stroke="#a5b4fc" stroke-width="1.2" width="172" x="212" y="277"/>
+          <text fill="#312e81" font-size="12" font-weight="700" text-anchor="middle" x="298" y="296">WorkflowService</text>
+          <text fill="#64748b" font-size="10" text-anchor="middle" x="298" y="311">项目流程节点·自动分派</text>
+
+          <rect fill="#ffffff" height="44" rx="8" stroke="#a5b4fc" stroke-width="1.2" width="172" x="394" y="277"/>
+          <text fill="#312e81" font-size="12" font-weight="700" text-anchor="middle" x="480" y="296">EmployeeService</text>
+          <text fill="#64748b" font-size="10" text-anchor="middle" x="480" y="311">快照检索·角色标签·MCP开关</text>
+
+          <rect fill="#ffffff" height="44" rx="8" stroke="#a5b4fc" stroke-width="1.2" width="172" x="576" y="277"/>
+          <text fill="#312e81" font-size="12" font-weight="700" text-anchor="middle" x="662" y="296">NotificationService</text>
+          <text fill="#64748b" font-size="10" text-anchor="middle" x="662" y="311">台账查询·手动重发·统计</text>
+
+          <rect fill="#fff1f2" height="44" rx="8" stroke="#fda4af" stroke-width="1.3" width="170" x="758" y="277"/>
+          <text fill="#be123c" font-size="12" font-weight="700" text-anchor="middle" x="843" y="296">MetaService</text>
+          <text fill="#9f1239" font-size="10" text-anchor="middle" x="843" y="311">自描述规则·可执行动作计算</text>
+
+          <!-- L3 -> L4 箭头 -->
+          <line marker-end="url(#arr-indigo)" stroke="#4f46e5" stroke-width="1.6" x1="480" x2="480" y1="332" y2="354"/>
+
+          <!-- ==================== LAYER 4: 核心领域层 ==================== -->
+          <rect fill="#f5f3ff" height="92" rx="12" stroke="#a78bfa" stroke-width="1.5" width="928" x="16" y="356"/>
+          <text fill="#5b21b6" font-size="11" font-weight="800" letter-spacing="1" x="30" y="376">L4 · 核心领域层（domain/ · 纯 Python 零框架依赖 · 100% 单元测试覆盖）</text>
+
+          <rect fill="#ffffff" height="52" rx="8" stroke="#c4b5fd" stroke-width="1.3" width="235" x="30" y="385"/>
+          <text fill="#5b21b6" font-size="12" font-weight="800" x="42" y="405">Issue 聚合根（含 Assignment/Event）</text>
+          <text fill="#64748b" font-size="10.5" x="42" y="423">状态机 · 原子组合(≤3层/无环) · 乐观锁</text>
+
+          <rect fill="#ffffff" height="52" rx="8" stroke="#c4b5fd" stroke-width="1.2" width="168" x="277" y="385"/>
+          <text fill="#5b21b6" font-size="12" font-weight="700" x="289" y="405">PermissionPolicy</text>
+          <text fill="#64748b" font-size="10.5" x="289" y="423">角色矩阵 · 认领 · MCP 禁关</text>
+
+          <rect fill="#ffffff" height="52" rx="8" stroke="#c4b5fd" stroke-width="1.2" width="160" x="457" y="385"/>
+          <text fill="#5b21b6" font-size="12" font-weight="700" x="469" y="405">WorkflowPolicy</text>
+          <text fill="#64748b" font-size="10.5" x="469" y="423">节点启停 · 拦截式联动</text>
+
+          <rect fill="#ffffff" height="52" rx="8" stroke="#c4b5fd" stroke-width="1.2" width="158" x="629" y="385"/>
+          <text fill="#5b21b6" font-size="12" font-weight="700" x="641" y="405">NotificationPolicy</text>
+          <text fill="#64748b" font-size="10.5" x="641" y="423">收件人计算 · 离职/去重预检</text>
+
+          <rect fill="#faf5ff" height="52" rx="8" stroke="#8b5cf6" stroke-dasharray="4 3" stroke-width="1.3" width="129" x="799" y="385"/>
+          <text fill="#6d28d9" font-size="11.5" font-weight="700" text-anchor="middle" x="863" y="405">Ports 端口接口</text>
+          <text fill="#64748b" font-size="10" text-anchor="middle" x="863" y="423">Repo·Dir·Pusher</text>
+
+          <!-- L4 -> L5 箭头 -->
+          <line marker-end="url(#arr-emerald)" stroke="#059669" stroke-width="1.5" x1="280" x2="280" y1="448" y2="478"/>
+          <text fill="#065f46" font-size="10" x="287" y="467">同事务落库 + Outbox 入队</text>
+          <line marker-end="url(#arr-slate)" stroke="#64748b" stroke-dasharray="4 3" stroke-width="1.4" x1="740" x2="740" y1="448" y2="478"/>
+          <text fill="#475569" font-size="10" x="747" y="467">依赖倒置实现</text>
+
+          <!-- ==================== LAYER 5: 数据持久与后台异步引擎 ==================== -->
+          <rect fill="#ecfdf5" height="110" rx="12" stroke="#6ee7b7" stroke-width="1.5" width="928" x="16" y="480"/>
+          <text fill="#065f46" font-size="11" font-weight="800" letter-spacing="1" x="30" y="500">L5 · 数据持久与进程内异步引擎（PostgreSQL + Uvicorn EventLoop Workers + 出站适配器）</text>
+
+          <!-- PostgreSQL -->
+          <rect fill="#ffffff" height="68" rx="9" stroke="#10b981" stroke-width="1.5" width="380" x="30" y="510"/>
+          <text fill="#065f46" font-size="12.5" font-weight="800" x="44" y="530">PostgreSQL 16（单库事务一致性）</text>
+          <text fill="#475569" font-size="10.5" x="44" y="548">核心业务：project · issue · assignment · ticket_event(含渠道/客户端)</text>
+          <text fill="#475569" font-size="10.5" x="44" y="565">支撑治理：employee 快照 · member_profile · notification · idempotency · mcp_session</text>
+
+          <!-- 3 后台任务 -->
+          <rect fill="#ffffff" height="68" rx="9" stroke="#34d399" stroke-width="1.3" width="295" x="424" y="510"/>
+          <text fill="#047857" font-size="12" font-weight="700" x="438" y="530">进程内异步引擎（多副本锁安全）</text>
+          <text fill="#475569" font-size="10.5" x="438" y="548">① Outbox Worker（2s · SKIP LOCKED · 退避≤5次）</text>
+          <text fill="#475569" font-size="10.5" x="438" y="565">② 员工同步（10m · 咨询锁） ③ 超时关闭（1h）</text>
+
+          <!-- 出站适配器 -->
+          <rect fill="#fffbeb" height="68" rx="9" stroke="#f59e0b" stroke-width="1.3" width="195" x="733" y="510"/>
+          <text fill="#92400e" font-size="12" font-weight="700" x="745" y="530">出站适配器（httpx 10s）</text>
+          <text fill="#b45309" font-size="10.5" x="745" y="548">• EmployeeDirectoryClient</text>
+          <text fill="#b45309" font-size="10.5" x="745" y="565">• HermesPusherClient</text>
+
+          <!-- 内部双向交互线 DB <-> Workers <-> Outbound -->
+          <line stroke="#059669" stroke-width="1.4" x1="410" x2="424" y1="544" y2="544"/>
+          <line stroke="#d97706" stroke-width="1.4" x1="719" x2="733" y1="544" y2="544"/>
+
+          <!-- L5 -> L6 箭头 -->
+          <line marker-end="url(#arr-amber)" stroke="#d97706" stroke-dasharray="4 3" stroke-width="1.4" x1="175" x2="175" y1="622" y2="592"/>
+          <line marker-end="url(#arr-amber)" stroke="#d97706" stroke-dasharray="4 3" stroke-width="1.5" x1="500" x2="500" y1="590" y2="622"/>
+          <line marker-end="url(#arr-emerald)" stroke="#059669" stroke-dasharray="4 3" stroke-width="1.5" x1="815" x2="815" y1="590" y2="622"/>
+          <text fill="#92400e" font-size="10" x="184" y="611">Basic 定时全量同步（降级快照）</text>
+          <text fill="#92400e" font-size="10" x="508" y="611">Bearer + Idempotency-Key 异步投递</text>
+          <text fill="#047857" font-size="10" x="822" y="611">OAuth2 授权 / 卡片触达</text>
+
+          <!-- ==================== LAYER 6: 外部依赖层 ==================== -->
+          <rect fill="#fffbeb" height="82" rx="12" stroke="#fcd34d" stroke-dasharray="6 4" stroke-width="1.5" width="928" x="16" y="624"/>
+          <text fill="#92400e" font-size="11" font-weight="800" letter-spacing="1" x="30" y="644">L6 · 外部依赖系统（凭据仅存服务端环境变量 · FR-023）</text>
+
+          <rect fill="#ffffff" height="42" rx="8" stroke="#fbbf24" stroke-width="1.2" width="286" x="30" y="653"/>
+          <text fill="#92400e" font-size="12" font-weight="700" x="44" y="671">员工信息服务（:17896 · 只读）</text>
+          <text fill="#b45309" font-size="10.5" x="44" y="686">员工目录 · 部门职务 · 在职状态（有限频）</text>
+
+          <rect fill="#ffffff" height="42" rx="8" stroke="#fbbf24" stroke-width="1.2" width="290" x="336" y="653"/>
+          <text fill="#92400e" font-size="12" font-weight="700" x="350" y="671">Hermes 推送 &amp; 命令平台（:17897）</text>
+          <text fill="#b45309" font-size="10.5" x="350" y="686">企微卡片发送 · 7天幂等 · 私聊命令路由</text>
+
+          <rect fill="#ecfdf5" height="42" rx="8" stroke="#34d399" stroke-width="1.3" width="282" x="646" y="653"/>
+          <text fill="#065f46" font-size="12" font-weight="700" x="660" y="671">企微机器人「极简2号」</text>
+          <text fill="#047857" font-size="10.5" x="660" y="686">卡片触达（须先私聊）· 机器人登录身份认证</text>
+        </svg>
+        <p class="diagram-cap">图 1-1 · 整体技术架构全景图：实线为同步主链路，虚线为异步/外部解耦链路，红色为本期重点 MCP 接入链路</p>
+      </div>
+
+      <h3 id="s1-1" style="scroll-margin-top:16px">1.1 五大架构核心原则</h3>
+      <div class="grid g3">
+        <div class="card hot">
+          <div class="cap"><span class="b new">原则一 · 重点</span><b>接口即产品，三端同源</b></div>
+          <p>Web、企微机器人、<b>MCP Server</b> 只是三种协议壳，底下调用完全相同的应用服务与领域规则。Agent 与人工走同一条校验、审计与通知链路（FR-032）。</p>
+        </div>
+        <div class="card">
+          <div class="cap"><span class="b entity">原则二</span><b>领域规则纯化集中</b></div>
+          <p>状态机、原子组合（≤3 层/无环）、拦截式联动、认领互斥、通知策略全部收敛在纯 Python 领域层，脱离 DB/HTTP 可毫秒级单测。</p>
+        </div>
+        <div class="card">
+          <div class="cap"><span class="b ok">原则三</span><b>Outbox 事务可靠通知</b></div>
+          <p>工单变更与通知记录同事务落库，异步 worker 退避重试 ≤5 次；Hermes 幂等键兜底，外部故障绝不拖垮工单操作（FR-017/019）。</p>
+        </div>
+        <div class="card">
+          <div class="cap"><span class="b svc">原则四</span><b>只读快照 + 优雅降级</b></div>
+          <p>员工目录定期同步本地，搜索毫秒级响应且不触外网；员工服务不可达时自动降级缓存并标记 <code>X-Directory-Stale</code>（FR-011）。</p>
+        </div>
+        <div class="card">
+          <div class="cap"><span class="b warn">原则五</span><b>高并发互斥与可重试</b></div>
+          <p>乐观锁 <code>row_version</code> 防覆盖、原子条件更新防多人/多 Agent 重复认领、<code>Idempotency-Key</code> 防 Agent 重试产生脏数据（FR-022/039/040）。</p>
+        </div>
+        <div class="card">
+          <div class="cap"><span class="b z">原则六</span><b>适度架构（模块化单体）</b></div>
+          <p>内网团队规模（~63 人 / 数百工单），单机 Docker Compose（Nginx + FastAPI + PG）即可承载；零 MQ、零 Redis 运维负担，多副本锁安全预留扩展。</p>
+        </div>
+      </div>
+
+      <h3 id="s1-2" style="scroll-margin-top:16px">1.2 需求驱动与架构回应（对齐 FR-001 ~ FR-043 &amp; Q1–Q7）</h3>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>核心需求 / 决策</th><th>来源</th><th>架构设计与技术回应</th></tr></thead>
+        <tbody>
+          <tr style="background:var(--rose-soft)"><td><b>仅提供统一 MCP Server，员工不建 Agent、不保管令牌</b></td><td>FR-032/036/042 · Q6/Q7</td><td>服务端内置 <code>/mcp</code>（Streamable HTTP），首次连接通过企微机器人「极简2号」登录完成 OAuth2.1 授权，绑定 <code>employee_id</code> 与 <code>client_name</code>，刷新令牌由客户端安全托管</td></tr>
+          <tr style="background:var(--rose-soft)"><td><b>MCP 认领原子先到先得；MCP 不提供关闭工单</b></td><td>FR-038/039 · Q4/Q5</td><td>独立 <code>claim_issue</code> 原子条件更新（0 行即 <code>409 ALREADY_CLAIMED</code>）；MCP 工具白名单物理剔除 <code>close_issue</code>，应用层二次守卫</td></tr>
+          <tr style="background:var(--rose-soft)"><td><b>MCP 幂等、可行动错误、限流与离职自动失效</b></td><td>FR-040/041/043</td><td><code>idempotency_record</code> 持久化重放；统一错误体带 <code>suggestion</code>；内存滑动窗口限流（60次/分）；每次请求校验 <code>employee.status=active</code> 与 <code>mcp_enabled=true</code></td></tr>
+          <tr><td><b>原子工单自由组合（≤3 层无环）+ 拦截式父子联动</b></td><td>FR-001~008 · Q1=A</td><td>自引用外键 <code>parent_issue_id</code>；领域层递归防环与深度校验；流转 RESOLVED/CLOSED 前查询未关闭子项数，非零返 <code>409 PARENT_BLOCKED_BY_CHILDREN</code></td></tr>
+          <tr><td><b>通知失败不影响主流程，重试零重复</b></td><td>FR-013~020 · Q2=A</td><td>Transactional Outbox 同事务写 <code>notification</code>；<code>sha256(event+recipient)</code> 唯一键 + Hermes 7 天幂等双重防重</td></tr>
+          <tr><td><b>员工系统限频 / 不可用时仍可检索</b></td><td>FR-009~012</td><td>每 10 分钟游标全量同步至本地 <code>employee</code> 表；超 3 周期或失败返回 <code>X-Directory-Stale: true</code></td></tr>
+          <tr><td><b>并发修改不静默覆盖</b></td><td>FR-022</td><td>全写接口校验 <code>If-Match: &lt;rowVersion&gt;</code>，SQL <code>WHERE row_version=?</code> 乐观锁，失败返 409 并附最新快照</td></tr>
+          <tr><td><b>机器人 5 秒超时 + 凭据不入前端/仓库/日志</b></td><td>FR-023~028 · Q3=A</td><td>查询纯走本地 PG；全凭据环境变量注入 + 日志脱敏中间件；Hermes 读写令牌分离</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <!-- ==================== 2 分层与运行时 ==================== -->
+    <section id="s2">
+      <h2><span class="no">02</span>分层依赖与运行时模型</h2>
+      <p class="lead">静态看「洁净分层与依赖倒置」，动态看「单进程多任务如何安全并发」。</p>
+
+      <h3 id="s2-1" style="scroll-margin-top:16px">2.1 洁净分层与依赖规则</h3>
+      <p>依赖严格向内：外层协议（REST / MCP / Hermes）与外部客户端均可随时替换，领域层只依赖 Python 标准库。</p>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>架构层</th><th>目录</th><th>核心职责</th><th>允许依赖</th><th>严禁行为</th></tr></thead>
+        <tbody>
+          <tr><td><b>入站协议层</b></td><td><code>api/</code> · <code>mcp/</code> · <code>adapters/inbound/</code></td><td>REST 路由、MCP Tool/Resource 注册、Hermes 命令适配、鉴权/限流中间件、错误码映射</td><td><code>application</code>、Schema</td><td>直连 ORM、手写 SQL、散落业务规则</td></tr>
+          <tr><td><b>应用编排层</b></td><td><code>application/</code></td><td>开启数据库事务、加载聚合、幂等重放、调用领域方法、注入渠道审计元数据、提交事务</td><td><code>domain</code>、Ports</td><td>引入 FastAPI Request / HTTP 细节</td></tr>
+          <tr><td><b>核心领域层</b></td><td><code>domain/</code></td><td>Issue 聚合根、状态机、父子防环/拦截、权限矩阵、通知策略、自描述元数据定义</td><td>仅 Python 标准库</td><td>任何框架、DB、网络 I/O</td></tr>
+          <tr><td><b>基础设施与出站</b></td><td><code>infrastructure/</code> · <code>adapters/outbound/</code></td><td>SQLAlchemy 异步 ORM、Alembic 迁移、Outbox/同步/自动关闭 Worker、员工与 Hermes HTTP 客户端</td><td><code>domain</code> Ports、httpx、asyncpg</td><td>在适配器里写权限或流转判断</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3 id="s2-2" style="scroll-margin-top:16px">2.2 运行时进程模型与后台任务</h3>
+      <p>单 Uvicorn 异步进程承载 HTTP/MCP 请求及 3 个常驻 <code>asyncio</code> 后台任务；全部通过 PostgreSQL 锁原语保证未来横向扩容至多副本时的幂等安全。</p>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>运行单元</th><th>调度方式</th><th>核心职责</th><th>多副本并发保护</th></tr></thead>
+        <tbody>
+          <tr><td><b>HTTP / MCP 请求处理</b></td><td>事件驱动</td><td>同步读写本地 PostgreSQL；请求路径<b>绝不</b>同步调用员工系统或 Hermes 推送</td><td>无状态 + 乐观锁 / 幂等表</td></tr>
+          <tr><td><b>Outbox 通知 Worker</b></td><td>每 2 秒轮询</td><td>批量拉取到期 PENDING/FAILED 记录 → 4 路并发调 Hermes → 回写状态与 <code>request_id</code></td><td><code>FOR UPDATE SKIP LOCKED</code> 行级抢占</td></tr>
+          <tr><td><b>员工目录同步任务</b></td><td>每 10 分钟</td><td>游标全量拉取员工服务 → 单事务 UPSERT 快照 → 更新 <code>sync_state</code></td><td><code>pg_try_advisory_lock</code> 咨询锁</td></tr>
+          <tr><td><b>超时自动关闭任务</b></td><td>每 1 小时</td><td>扫描已解决超 N 天且关闭节点启用、无未关闭子项的工单 → 自动关闭并通知报告人</td><td>条件更新 + <code>row_version</code> 乐观锁</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- 分篇一：核心子系统实现 -->
+    <!-- ================================================================ -->
+    <div class="part-banner">
+      <span class="ptag">分篇一 · DEEP DIVE</span>
+      <b>核心链路深度实现</b>
+      <span>按六个关键子系统逐一拆解时序、并发控制、容错退避与安全边界</span>
+    </div>
+
+    <section id="s3">
+      <h2><span class="no">03</span>核心链路深度实现</h2>
+      <p class="lead">将总图中的六条核心技术链路逐层展开，重点深化本期核心特性 <b>Agent-MCP 接入</b>。</p>
+
+      <!-- 3.1 MCP 接入（本期重点） -->
+      <h3 id="s3-1" style="scroll-margin-top:16px"><span class="b new">重点</span>3.1 Agent-MCP 接入与统一身份授权（FR-032 ~ FR-043）</h3>
+      <p>为满足决策 <b>Q6（仅提供统一 MCP Server）</b> 与 <b>Q7（员工不创建 Agent、不手工生成/保管令牌）</b>，服务端原生实现符合 MCP 规范的 <b>Streamable HTTP Transport（<code>/mcp</code>）</b> 与 <b>OAuth 2.1 + PKCE</b> 授权端点，并对接<b>企微机器人「极简2号」登录</b>。用户在 Claude Code / Codex 只需填一次 Server URL，首次连接通过极简2号完成登录授权，后续全程无感续期。</p>
+
+      <!-- SVG 时序图：MCP 授权与工单处理全链路 -->
+      <div class="diagram-card">
+        <div class="diagram-head">
+          <div class="title"><span class="b hot">SEQ-MCP</span>Agent-MCP 统一授权 → 拉取 → 认领 → 处理回写全链路时序</div>
+          <div class="diagram-legend">
+            <span><i style="background:#fff1f2;border:1.5px solid #e11d48"></i>首次零门槛授权（一次）</span>
+            <span><i style="background:#eef2ff;border:1.5px solid #4f46e5"></i>日常工具调用（同源校验）</span>
+            <span><i style="background:#ecfdf5;border:1.5px solid #059669"></i>事务落库与异步通知</span>
+          </div>
+        </div>
+        <svg aria-label="MCP 接入时序图" class="diagram-svg" role="img" viewBox="0 0 920 430" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="s-rose" markerHeight="6" markerWidth="6" orient="auto" refX="8" refY="5" viewBox="0 0 10 10"><path d="M0 1L10 5L0 9z" fill="#e11d48"/></marker>
+            <marker id="s-ind" markerHeight="6" markerWidth="6" orient="auto" refX="8" refY="5" viewBox="0 0 10 10"><path d="M0 1L10 5L0 9z" fill="#4f46e5"/></marker>
+            <marker id="s-em" markerHeight="6" markerWidth="6" orient="auto" refX="8" refY="5" viewBox="0 0 10 10"><path d="M0 1L10 5L0 9z" fill="#059669"/></marker>
+          </defs>
+          <rect fill="#fcfdff" height="430" rx="10" width="920"/>
+
+          <!-- 参与者标题栏 -->
+          <rect fill="#fff1f2" height="38" rx="8" stroke="#e11d48" stroke-width="1.5" width="150" x="20" y="16"/>
+          <text fill="#be123c" font-size="11.5" font-weight="800" text-anchor="middle" x="95" y="34">Claude Code / Codex</text>
+          <text fill="#9f1239" font-size="10" text-anchor="middle" x="95" y="48">MCP Client</text>
+
+          <rect fill="#eef2ff" height="38" rx="8" stroke="#4f46e5" stroke-width="1.5" width="160" x="215" y="16"/>
+          <text fill="#3730a3" font-size="11.5" font-weight="800" text-anchor="middle" x="295" y="34">MCP Server (/mcp)</text>
+          <text fill="#4f46e5" font-size="10" text-anchor="middle" x="295" y="48">OAuth2.1 · 限流 · 熔断</text>
+
+          <rect fill="#ecfdf5" height="38" rx="8" stroke="#059669" stroke-width="1.5" width="135" x="420" y="16"/>
+          <text fill="#065f46" font-size="11" font-weight="800" text-anchor="middle" x="487" y="34">企微机器人「极简2号」</text>
+          <text fill="#047857" font-size="10" text-anchor="middle" x="487" y="48">机器人登录认证</text>
+
+          <rect fill="#f5f3ff" height="38" rx="8" stroke="#7c3aed" stroke-width="1.5" width="145" x="600" y="16"/>
+          <text fill="#5b21b6" font-size="11.5" font-weight="800" text-anchor="middle" x="672" y="34">App + Domain</text>
+          <text fill="#6d28d9" font-size="10" text-anchor="middle" x="672" y="48">IssueService · Policy</text>
+
+          <rect fill="#ecfdf5" height="38" rx="8" stroke="#10b981" stroke-width="1.5" width="115" x="785" y="16"/>
+          <text fill="#065f46" font-size="11.5" font-weight="800" text-anchor="middle" x="842" y="34">PG + Outbox</text>
+          <text fill="#047857" font-size="10" text-anchor="middle" x="842" y="48">事务 · 审计 · 通知</text>
+
+          <!-- 生命线 -->
+          <line stroke="#cbd5e1" stroke-dasharray="4 4" x1="95" x2="95" y1="54" y2="412"/>
+          <line stroke="#cbd5e1" stroke-dasharray="4 4" x1="295" x2="295" y1="54" y2="412"/>
+          <line stroke="#cbd5e1" stroke-dasharray="4 4" x1="487" x2="487" y1="54" y2="412"/>
+          <line stroke="#cbd5e1" stroke-dasharray="4 4" x1="672" x2="672" y1="54" y2="412"/>
+          <line stroke="#cbd5e1" stroke-dasharray="4 4" x1="842" x2="842" y1="54" y2="412"/>
+
+          <!-- Phase 1 背景框 -->
+          <rect fill="#fff1f2" fill-opacity="0.45" height="104" rx="8" stroke="#fecdd3" width="892" x="14" y="66"/>
+          <text fill="#be123c" font-size="10.5" font-weight="800" x="24" y="82">阶段 A · 首次连接统一身份授权（员工无需建账号/配令牌，5 分钟内跑通）</text>
+
+          <line marker-end="url(#s-rose)" stroke="#e11d48" stroke-width="1.5" x1="95" x2="288" y1="98" y2="98"/>
+          <text fill="#9f1239" font-size="10.5" text-anchor="middle" x="192" y="93">1. 连接 /mcp → 401 + OAuth 元数据</text>
+
+          <line marker-end="url(#s-rose)" stroke="#e11d48" stroke-width="1.5" x1="95" x2="480" y1="126" y2="126"/>
+          <text fill="#9f1239" font-size="10.5" text-anchor="middle" x="290" y="121">2. 通过企微机器人「极简2号」完成登录授权（OAuth2.1 + PKCE）</text>
+
+          <line marker-end="url(#s-em)" stroke="#059669" stroke-width="1.5" x1="487" x2="302" y1="154" y2="154"/>
+          <text fill="#065f46" font-size="10.5" text-anchor="middle" x="395" y="149">3. 回调换取 emp_id</text>
+          <line marker-end="url(#s-rose)" stroke="#e11d48" stroke-width="1.5" x1="295" x2="102" y1="154" y2="154"/>
+          <text fill="#9f1239" font-size="10.5" text-anchor="middle" x="198" y="149">4. 签发短期 Token(绑定 emp+client)</text>
+
+          <!-- Phase 2 背景框 -->
+          <rect fill="#eef2ff" fill-opacity="0.42" height="226" rx="8" stroke="#c7d2fe" width="892" x="14" y="182"/>
+          <text fill="#3730a3" font-size="10.5" font-weight="800" x="24" y="198">阶段 B · 工具调用：拉取待办 → 读全上下文 → 认领 / 处理 → 回写解决（全程同源规则）</text>
+
+          <line marker-end="url(#s-ind)" stroke="#4f46e5" stroke-width="1.5" x1="95" x2="288" y1="220" y2="220"/>
+          <text fill="#312e81" font-size="10.5" text-anchor="middle" x="192" y="215">5. tools/call: list_issues / get_issue_context</text>
+
+          <line marker-end="url(#s-ind)" stroke="#4f46e5" stroke-width="1.5" x1="295" x2="665" y1="242" y2="242"/>
+          <text fill="#312e81" font-size="10.5" text-anchor="middle" x="480" y="237">6. 实时校验：在职=active ∧ mcp_enabled=true ∧ 限流 60/min → 读全上下文 + availableActions</text>
+
+          <line marker-end="url(#s-ind)" stroke="#4f46e5" stroke-width="1.5" x1="95" x2="288" y1="274" y2="274"/>
+          <text fill="#312e81" font-size="10.5" text-anchor="middle" x="192" y="269">7. tools/call: claim_issue / resolve_issue (带 idempotencyKey)</text>
+
+          <line marker-end="url(#s-ind)" stroke="#4f46e5" stroke-width="1.5" x1="295" x2="665" y1="298" y2="298"/>
+          <text fill="#312e81" font-size="10.5" text-anchor="middle" x="480" y="293">8. 注入 ActorContext(emp_id, channel=MCP, client=claude-code) → 执行领域规则(含联动拦截)</text>
+
+          <line marker-end="url(#s-em)" stroke="#059669" stroke-width="1.6" x1="672" x2="835" y1="326" y2="326"/>
+          <text fill="#065f46" font-size="10.5" text-anchor="middle" x="754" y="321">9. 同事务提交 + 写审计/Outbox</text>
+
+          <line marker-end="url(#s-em)" stroke="#059669" stroke-dasharray="5 3" stroke-width="1.4" x1="842" x2="102" y1="354" y2="354"/>
+          <text fill="#065f46" font-size="10.5" text-anchor="middle" x="470" y="349">10. 返回最新工单快照与新 rowVersion（若被拒则返错误码 + 下一步建议 suggestion）</text>
+
+          <rect fill="#ecfdf5" height="28" rx="6" stroke="#6ee7b7" width="280" x="612" y="370"/>
+          <text fill="#065f46" font-size="10.5" font-weight="700" text-anchor="middle" x="752" y="388">Web 时间轴即时可见「张三 via Claude Code」+ 企微通知</text>
+        </svg>
+      </div>
+
+      <div class="grid g2">
+        <div class="card hot">
+          <div class="cap"><span class="b hot">安全与止损机制（US-9 / FR-043）</span></div>
+          <ul>
+            <li><b>零令牌管理</b>：员工不手工生成 API Key；客户端通过 OAuth2.1 动态注册 + PKCE 自动获取短期 Access Token（1 小时）与 Refresh Token（30 天，轮换即作废）。</li>
+            <li><b>即时停用</b>：每次 MCP 请求携带 Token 解析出 <code>session_id</code> 与 <code>employee_id</code> 后，实时查本地 <code>member_profile.mcp_enabled</code> 与 <code>employee.status</code>——管理员关闭开关或员工离职同步后<b>毫秒级生效</b>，立刻返 <code>403 MCP_ACCESS_REVOKED</code>。</li>
+            <li><b>硬性边界（Q5）</b>：MCP 工具注册表根本不注册 <code>close_issue</code>；即便绕过路由，应用层也校验 <code>if target == CLOSED and ctx.channel == MCP: raise FORBIDDEN_MCP_CLOSE</code>。</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="cap"><span class="b svc">防滥用与可审计（FR-036/040/043）</span></div>
+          <ul>
+            <li><b>限流与批量上限</b>：按 <code>employee_id</code> 维度做滑动窗口限流（默认 <b>60 次/分钟</b>，单次查询/批量 <b>≤ 50 条</b>，存 <code>app_config</code> 可热调），超限返 <code>429 RATE_LIMITED</code> + <code>Retry-After</code>。</li>
+            <li><b>渠道归属审计</b>：应用层统一接收 <code>ActorContext(employee_id, channel, client_name, request_id)</code>，写入 <code>ticket_event</code>，Web 时间轴直接渲染「由 张三 通过 MCP（Claude Code）执行」。</li>
+            <li><b>中断容错</b>：Agent 中途崩溃未回写时，工单自然保持 <code>IN_PROGRESS</code>，不自动回滚，人工在 Web 端可随时接管。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="ep hot" id="s3-1-tech" style="margin-top:16px;scroll-margin-top:16px">
+        <div class="ep-head">
+          <span class="b new">重点处理</span>
+          <span class="ep-path">3.1.1 MCP 调用内部接口：官方技术方案、底层原理与工程案例</span>
+          <span class="ep-desc">基于 MCP 官方规范（Streamable HTTP · OAuth 2.1 · 禁止 Token 透传）</span>
+        </div>
+        <div class="ep-body">
+          <p style="margin-top:2px">MCP 调用企业内部接口的官方范式，是由 <b>MCP Server 作为“受控能力适配层”</b>，把内部能力封装为自描述的 <code>Tools / Resources</code>，而非让大模型或客户端直连内部 HTTP API。</p>
+
+          <div class="grid g2" style="margin:10px 0">
+            <div class="card">
+              <div class="cap"><span class="b id">底层原理</span><b>三层角色与 JSON-RPC 调用链路</b></div>
+              <ul>
+                <li><b>Host – Client – Server</b>（<a href="https://modelcontextprotocol.io/docs/2026-07-28/learn/architecture" rel="noopener" target="_blank">官方架构</a>）：Host（Claude Code / Codex）编排模型与授权确认；Client 维持 1:1 隔离连接；Server 在内网暴露 Tools / Resources。</li>
+                <li><b>Streamable HTTP 传输</b>（<a href="https://modelcontextprotocol.io/specification/2025-03-26/basic/transports" rel="noopener" target="_blank">官方传输规范</a>）：取代旧版 HTTP+SSE，仅需单一端点（<code>/mcp</code>）同时支持 <code>POST / GET</code>，按需升级 SSE 推送进度日志。</li>
+                <li><b>生命周期</b>：<code>tools/list</code> 发现 Schema 注入模型 → 模型决策参数 → <code>POST /mcp (tools/call)</code> → Server 鉴权并执行内部逻辑 → 结果结构化回传。</li>
+              </ul>
+            </div>
+            <div class="card hot">
+              <div class="cap"><span class="b new">安全红线</span><b>OAuth 2.1 与严禁 Token 透传</b></div>
+              <ul>
+                <li><b>元数据自动发现</b>（<a href="https://modelcontextprotocol.io/specification/2025-06-18/basic/authorization" rel="noopener" target="_blank">官方鉴权规范</a>）：未授权访问 <code>/mcp</code> 返 <code>401</code> + <code>WWW-Authenticate</code> 指向 <code>/.well-known/oauth-protected-resource</code>（RFC 9728），客户端自动拉起 OAuth 2.1 + PKCE 登录；无人工后台场景可用 <a href="https://modelcontextprotocol.io/extensions/auth/oauth-client-credentials" rel="noopener" target="_blank">Client Credentials</a>。</li>
+                <li><b>严禁 Token Passthrough</b>（<a href="https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices" rel="noopener" target="_blank">安全最佳实践</a>）：禁止把客户端 Token 不校验 <code>aud</code> 原样透传给下游内部接口（防混淆代理人与绕过审计）。必须校验身份后，在服务端内部直调应用服务或换取内部凭据。</li>
+              </ul>
+            </div>
+          </div>
+
+          <h4 style="margin-top:12px">官方两种落地方案对比（本项目采用方案 A）</h4>
+          <div class="tbl-wrap"><table>
+            <thead><tr><th>维度</th><th>方案 A：嵌入式同源（<span style="color:var(--rose)">本项目采用</span>）</th><th>方案 B：独立 MCP 网关代理（老系统 / 多微服务）</th></tr></thead>
+            <tbody>
+              <tr><td><b>部署形态</b></td><td>使用官方 <a href="https://github.com/modelcontextprotocol/python-sdk" rel="noopener" target="_blank">MCP Python SDK</a> 将 <code>/mcp</code> 直接挂载在 FastAPI 业务服务内</td><td>独立部署 MCP Server，内部通过 <code>httpx</code> / gRPC 调用多个下游内部接口</td></tr>
+              <tr><td><b>调用内部方式</b></td><td>同进程直接调用 <code>IssueService</code>（零额外网络跳数）</td><td>使用服务端机密凭据调用下游内部 API，在网关层做字段裁剪与聚合</td></tr>
+              <tr><td><b>规则一致性</b></td><td>与 Web 端共享同一套权限、事务、乐观锁与审计，100% 零分叉</td><td>无需改造老系统代码，但需在代理层额外维护字段映射与错误翻译</td></tr>
+            </tbody>
+          </table></div>
+
+          <h4 style="margin-top:12px">FastAPI + 官方 MCP Python SDK 落地参考案例</h4>
+<pre><code>import contextlib, httpx
+from fastapi import FastAPI
+from mcp.server.fastmcp import FastMCP, Context
+
+# 1. 初始化 MCP Server（stateless_http=True 适配内网无状态水平扩展）
+mcp = FastMCP(name="TickPatchMCP", stateless_http=True)
+
+# 2. 注册 Tool：类型注解与 docstring 自动生成 JSON Schema 供大模型调用
+@mcp.tool()
+async def claim_issue(key: str, idempotency_key: str, ctx: Context) -&gt; dict:
+    """原子认领一张未被指派的待处理工单并置为处理中。"""
+    # 从已校验的 OAuth 上下文提取真实员工身份（严禁透传客户端原始 Token）
+    actor_id = ctx.request_context.meta.get("employee_id")
+
+    # 方案 A（本项目采用 · 同源嵌入式）：直接调用内部应用层 Service
+    # return await issue_service.claim(key=key, actor_id=actor_id, idempotency_key=idempotency_key)
+
+    # 方案 B（跨系统代理备选）：使用服务端内部凭据调用下游接口
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        resp = await client.post(
+            f"http://internal-ticket:8000/api/issues/{key}/claim",
+            headers={"X-Internal-Service-Token": "SERVER_SIDE_SECRET", "X-Operator-Id": actor_id, "Idempotency-Key": idempotency_key},
+            json={"startImmediately": True},
+        )
+        return resp.json()
+
+# 3. 挂载至 FastAPI（关键：必须在父应用 lifespan 中托管 session_manager.run()）
+@contextlib.asynccontextmanager
+async def lifespan(app: FastAPI):
+    async with mcp.session_manager.run():
+        yield
+
+app = FastAPI(lifespan=lifespan)
+app.mount("/mcp", mcp.streamable_http_app())</code></pre>
+
+          <div class="flag hot" style="margin-bottom:0">
+            <b>重点处理 · 工程落地避坑清单</b>：
+            ① <b>Lifespan 生命周期托管</b>：挂载 <code>streamable_http_app()</code> 时必须在 FastAPI <code>lifespan</code> 中启动 <code>mcp.session_manager.run()</code>，否则首次请求报 <code>Task group is not initialized</code>（<a href="https://github.com/modelcontextprotocol/python-sdk/issues/951" rel="noopener" target="_blank">python-sdk #951</a>）；
+            ② <b>反代与 Host 校验</b>：经 Nginx 暴露 <code>/mcp</code> 时需处理 Starlette 默认尾部斜杠 <code>307</code> 重定向，并按需配置允许的 Host 列表以防 DNS Rebinding 防护返回 <code>421 Invalid Host Header</code>（<a href="https://github.com/modelcontextprotocol/python-sdk/issues/1798" rel="noopener" target="_blank">python-sdk #1798</a>）。
+          </div>
+        </div>
+      </div>
+
+      <!-- 3.2 写路径、幂等与原子认领 -->
+      <h3 id="s3-2" style="scroll-margin-top:16px">3.2 写路径、幂等重放与原子认领（FR-022 / FR-039 / FR-040）</h3>
+      <p>所有写操作（Web、MCP、机器人）统一走 9 步事务骨架，确保「并发不覆盖、重试不重复、通知不丢失」：</p>
+      <div class="tasks">
+        <div class="task"><div class="tb"><span class="who" style="background:var(--rose-soft);color:var(--rose)">middleware</span><b>身份解析与治理校验</b>：构建 <code>ActorContext</code>；MCP 渠道额外校验 <code>mcp_enabled</code>、在职状态与滑动窗口限流。</div></div>
+        <div class="task"><div class="tb"><span class="who" style="background:var(--sky-soft);color:var(--sky)">application</span><b>幂等预检（FR-040）</b>：若携带 <code>Idempotency-Key</code>，查 <code>idempotency_record(actor_id, key)</code>；已存在且参数哈希一致则直接重放首次响应，哈希不一致返 <code>409 IDEMPOTENCY_KEY_REUSED</code>。</div></div>
+        <div class="task"><div class="tb"><span class="who" style="background:var(--accent-soft);color:var(--accent)">application</span><b>开事务并加载聚合</b>：按 <code>issue.key</code> 加载工单、经办人组、项目流程配置及未关闭原子子项计数。</div></div>
+        <div class="task"><div class="tb"><span class="who" style="background:var(--violet-soft);color:var(--violet)">domain</span><b>权限、流转与不变量校验</b>：执行聚合根领域方法（权限矩阵、流转流水线、防环/深度 ≤3、拦截式联动）。</div></div>
+        <div class="task"><div class="tb"><span class="who" style="background:var(--emerald-soft);color:var(--emerald)">domain</span><b>事件追加与 Outbox 入队</b>：追加 <code>TicketEvent</code>（含 <code>source_channel</code>/<code>client_name</code>）；<code>NotificationPolicy</code> 计算收件人并写入 <code>notification</code>（PENDING 或 SKIPPED）。</div></div>
+        <div class="task"><div class="tb"><span class="who" style="background:var(--emerald-soft);color:var(--emerald)">infrastructure</span><b>乐观锁提交 + 幂等落盘</b>：<code>UPDATE issue SET ..., row_version = row_version + 1 WHERE id = ? AND row_version = ?</code>（0 行即回滚返 <code>409 CONFLICT</code> 并附最新工单），同事务写入 <code>idempotency_record</code>。</div></div>
+      </div>
+
+      <div class="flag hot">
+        <b>原子认领（Claim，FR-039 · Q4=A）并发实现</b>：面对两个 Agent 或成员同时认领同一张无人处理工单，采用数据库行级互斥确保有且仅有一个成功（SC-013）：
+        <pre style="margin:8px 0 0"><code>-- 事务内行锁抢占：仅当 OPEN 且当前无经办人时允许认领
+SELECT id, status, row_version FROM issue WHERE key = :key FOR UPDATE;
+-- 校验: actor ∈ project.memberIds ∧ status == 'OPEN' ∧ COUNT(assignment) == 0
+-- 若已被他人认领 -> 立即回滚返回 409 ALREADY_CLAIMED (detail: {primaryAssignee, claimedAt})
+-- 通过 -> 插入 Assignment(actor, is_primary=true) + 状态置 IN_PROGRESS(若节点启用) + 写 CLAIMED 事件</code></pre>
+      </div>
+
+      <!-- 3.3 通知投递 Outbox -->
+      <h3 id="s3-3" style="scroll-margin-top:16px">3.3 通知可靠投递（Transactional Outbox · FR-013 ~ FR-020）</h3>
+      <p>工单变更与通知台账同事务落库，投递完全移出请求路径。Worker 每 2 秒通过 <code>FOR UPDATE SKIP LOCKED</code> 拉取最多 20 条到期记录，4 路并发调用 Hermes <code>POST /v1/notify</code>。</p>
+      <div class="grid g2">
+        <div class="card">
+          <div class="cap"><b style="font-size:13.5px">重试退避计划（总窗口 ~43 分钟）</b></div>
+          <div class="tbl-wrap"><table>
+            <thead><tr><th>次序</th><th>延迟</th><th>说明</th></tr></thead>
+            <tbody>
+              <tr><td>第 1 / 2 次</td><td>10 秒 / 30 秒</td><td>覆盖网络抖动、瞬时超时</td></tr>
+              <tr><td>第 3 / 4 次</td><td>2 分钟 / 10 分钟</td><td>覆盖 Hermes 重启 / 发布</td></tr>
+              <tr><td>第 5 次</td><td>30 分钟</td><td>超限转 <code>FAILED</code> 终态，支持管理员手动重发</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+        <div class="card">
+          <div class="cap"><b style="font-size:13.5px">Hermes 响应码 → 台账状态映射</b></div>
+          <div class="tbl-wrap"><table>
+            <thead><tr><th>响应</th><th>处理策略</th></tr></thead>
+            <tbody>
+              <tr><td><code>200</code> / <code>409</code></td><td>置 <code>SENT</code>（409 幂等冲突视为已受理），存 <code>external_request_id</code></td></tr>
+              <tr><td><code>400</code> / <code>404</code></td><td>置 <code>SKIPPED</code>（无企微/已离职/查无此人），记录原因</td></tr>
+              <tr><td><code>502</code> / <code>503</code> / 超时</td><td>置 <code>FAILED</code> 可重试（含未私聊错误码 846607，原因透出时间轴）</td></tr>
+              <tr><td><code>401</code> / <code>403</code></td><td>置 <code>FAILED</code> 终态 + 告警日志（凭据错误，重试无益）</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+      </div>
+      <p style="font-size:12.5px;color:var(--ink-3)">三重防重：台账 <code>(event_id, recipient_id)</code> 唯一 + <code>idempotency_key = sha256(event_id + recipient_id)</code> 唯一 + Hermes 7 天幂等缓存。卡片截断规范：标题 ≤27 字、摘要 ≤30 字、按钮 ≤10 字。</p>
+
+      <!-- 3.4 员工目录同步 -->
+      <h3 id="s3-4" style="scroll-margin-top:16px">3.4 员工目录同步与缓存降级（FR-009 ~ FR-012）</h3>
+      <ul class="mono-list">
+        <li><b>定时全量同步</b>：每 10 分钟获取 <code>pg_try_advisory_lock</code> 后游标分页拉取 <code>GET /v1/employees?limit=100</code>，单事务 <code>INSERT ... ON CONFLICT (id) DO UPDATE</code>，未授权字段落空不报错；消失的员工不物理删除，保障历史记录姓名完整。</li>
+        <li><b>缓存降级</b>：超过 3 个周期（30 分钟）未成功或最近同步失败时，<code>GET /api/employees</code> 照常返回快照并附响应头 <code>X-Directory-Stale: true</code>，前端提示「缓存数据」。</li>
+        <li><b>离职联动</b>：员工 <code>status</code> 变为 <code>inactive</code> 后，选择器默认隐藏、新指派返 <code>410 EMPLOYEE_INACTIVE</code>、通知自动 <code>SKIPPED</code>、<b>MCP 访问立即失效</b>；名下未关闭工单保留并在成员页高亮提示改派。</li>
+      </ul>
+
+      <!-- 3.5 机器人命令接入 -->
+      <h3 id="s3-5" style="scroll-margin-top:16px"><span class="b new">重点处理</span>3.5 企微机器人「极简2号」命令接入（仅针对 Bug 示例 · 对齐 <a href="http://<HERMES_HOST>:17898/docs/commands" rel="noopener" target="_blank">Hermes 规范 v1.2</a>）</h3>
+      <p>接入分工遵循「<b>平台管交互、业务管数据与权限</b>」：极简2号负责私聊首词命中、企微账号 → <code>actor</code> 映射、四种统一卡片模板渲染、10 分钟短时签名托管列表页、危险动作二次确认流与按人限流；TickPatch 服务端只提供 <code>GET /hermes/v1/query</code>、<code>POST /hermes/v1/action</code> 与一份 <b>Bug 命令声明</b>，所有查询和写动作收敛到 <code>IssueService</code> 并以 <code>actor</code> 为唯一权限主体（绝不信任命令文本里的人名）。</p>
+
+      <h4>① 极简2号 Bug 命令体系（私聊无 <code>/</code> 前缀，示例仅针对 Bug）</h4>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>私聊命令</th><th>类型</th><th>确认机制</th><th>交互与卡片流转</th></tr></thead>
+        <tbody>
+          <tr><td><code>bug</code> / <code>buglist</code></td><td>查询（只读）</td><td>—</td><td>调 <code>GET /hermes/v1/query?topic=bug&amp;scope=self</code> → 回 <code>summary-action@1</code> 摘要卡 +「查看全部」托管列表页（10 分钟签名）</td></tr>
+          <tr><td><code>bug APP-102</code></td><td>单条查询</td><td>—</td><td>按目标编号查询单条 Bug（校验 <code>actor</code> 可见），返回状态与详情链接</td></tr>
+          <tr><td><code>bug claim APP-102</code></td><td>低风险动作</td><td><code>confirm: false</code></td><td>直接调 <code>POST /hermes/v1/action (action=claim)</code> → 原子认领并回 <code>result@1</code> 结果卡</td></tr>
+          <tr><td><code>bug fix APP-102</code></td><td>低风险动作</td><td><code>confirm: false</code></td><td>直接调 <code>POST /hermes/v1/action (action=fix)</code> → 流转「已解决」并回 <code>result@1</code> 结果卡</td></tr>
+          <tr style="background:var(--rose-soft)"><td><code>bug close APP-102</code></td><td><b>危险动作</b></td><td><code>confirm: true</code><br><code>danger: true</code></td><td>先回 <code>confirm-action@1</code> 确认卡 → 4 秒内点击回帧切为 <code>command-status@1</code>「已受理」→ 调 <code>action=close</code> → <b>另发</b> <code>result@1</code> 结果卡</td></tr>
+          <tr><td><code>bug new</code></td><td>表单新建</td><td>表单限时 10 分钟</td><td>机器人下发建单表单（项目·标题·描述·优先级·指派）→ 提交调 <code>action=create</code>（与 Web 建单等效）</td></tr>
+        </tbody>
+      </table></div>
+
+      <h4>② 高风险状态确认流（以 <code>bug close APP-102</code> 为例）</h4>
+      <div class="pipe">
+        <div class="pc"><b>① 发确认卡</b><small><code>confirm-action@1</code><br>[确认关闭] [取消]</small></div><span class="pa">→</span>
+        <div class="pc"><b>② 4 秒内回帧</b><small>原卡切 <code>command-status@1</code><br>「⏳ 已受理」（仅改一次卡）</small></div><span class="pa">→</span>
+        <div class="pc"><b>③ 调操作接口</b><small><code>POST /hermes/v1/action</code><br>校验权限 + 联动拦截 + 幂等</small></div><span class="pa">→</span>
+        <div class="pc"><b>④ 另发结果卡</b><small><code>result@1</code><br>状态以返回 <code>item</code> 为准</small></div>
+      </div>
+      <p style="font-size:12.5px;color:var(--ink-3)">若用户点「取消」，极简2号仅把原卡改为「已取消」状态卡，不调用 TickPatch 服务端；<code>danger: true</code> 强制二次确认不可绕过。卡片字段硬上限：标题 ≤27 字、描述 ≤30 字、摘要 ≤144 字、按钮 ≤10 字。</p>
+
+      <h4>③ Bug 命令声明样例（接入方提交给 Hermes 注册，不含令牌/连接元数据）</h4>
+<pre><code>{
+  "command": "bug",
+  "aliases": ["buglist"],
+  "description": "我的未关闭 Bug（查询与状态处理）",
+  "topics": ["bug"],
+  "default_scope": "self",
+  "card": {
+    "template": "summary-action@1",
+    "title": "🐞 我的 Bug",
+    "desc": "TickPatch 工单系统 · 未关闭",
+    "summary_template": "共 {total} 条 · 处理中 {summary.处理中} · 待处理 {summary.待处理}"
+  },
+  "actions": [
+    {"key": "claim", "verb": "claim", "label": "认领",   "confirm": false, "success_text": "已认领并开始处理"},
+    {"key": "fix",   "verb": "fix",   "label": "已修复", "confirm": false, "success_text": "已标记为已解决"},
+    {"key": "close", "verb": "close", "label": "关闭",   "confirm": true,  "danger": true, "success_text": "已关闭"}
+  ],
+  "view": {
+    "layout": "table",
+    "columns": [
+      {"key": "id",             "label": "编号"},
+      {"key": "title",          "label": "标题",   "link": true},
+      {"key": "status",         "label": "状态",   "badge": true},
+      {"key": "extra.priority", "label": "优先级"},
+      {"key": "extra.project",  "label": "项目"},
+      {"key": "updated_at",     "label": "更新",   "format": "relative"}
+    ],
+    "filters": [{"key": "status", "label": "状态", "options": ["待处理", "处理中", "已解决"]}],
+    "default_sort": [{"key": "updated_at", "dir": "desc"}],
+    "page_size": 50,
+    "empty_text": "没有未关闭的 Bug 🎉"
+  }
+}</code></pre>
+      <div class="flag"><b>V1 平台能力边界（对齐规范 v1.2）</b>：① <code>scope</code> 当前仅下发 <code>self</code>，未实现跨人 <code>all</code>；② 托管列表页 V1 仅渲染 <code>table</code> 列（<code>key/label/link/badge</code>），行内按钮、动态筛选与结果卡「撤销」按钮为后续版本能力；③ 详细出入参契约见 <a href="#s5-4">§5.4 极简2号 Bug 入站接口详设</a>。</div>
+
+      <!-- 3.6 状态流转配置 -->
+      <h3 id="s3-6" style="scroll-margin-top:16px">3.6 状态流转配置与校验流水线（FR-029 ~ FR-031）</h3>
+      <p>项目维度的 <code>workflow</code> JSON 定义四个节点的启停（<code>enabled</code>）与默认处理人（<code>userIds / primaryId</code>）。进入目标状态时按固定 5 步流水线校验，前一步失败即短路返回：</p>
+      <div class="pipe">
+        <div class="pc"><b>① 基础状态图</b><small>合法路径校验<br><code>400 INVALID_TRANSITION</code></small></div><span class="pa">→</span>
+        <div class="pc"><b>② 节点启停</b><small>项目流程配置<br><code>403 NODE_DISABLED</code></small></div><span class="pa">→</span>
+        <div class="pc"><b>③ 角色与渠道</b><small>权限矩阵 + MCP 禁关<br><code>403 FORBIDDEN_*</code></small></div><span class="pa">→</span>
+        <div class="pc"><b>④ 拦截式联动</b><small>存在未关闭原子子项<br><code>409 PARENT_BLOCKED</code></small></div><span class="pa">→</span>
+        <div class="pc"><b>⑤ 解决说明</b><small>RESOLVED 必填 note<br><code>400 NOTE_REQUIRED</code></small></div>
+      </div>
+      <p style="font-size:13px;color:var(--ink-2)">校验通过后同事务执行：更新状态 → 若目标节点配置了在职处理人则自动替换经办人并入队指派通知 → 写状态变更事件并入队报告人通知 → <code>row_version + 1</code>。</p>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- 分篇二：领域模型与数据架构 -->
+    <!-- ================================================================ -->
+    <div class="part-banner">
+      <span class="ptag">分篇二 · DOMAIN &amp; DATA</span>
+      <b>领域模型与数据架构</b>
+      <span>五大核心概念、聚合根行为不变量、状态机与 PostgreSQL 表设计</span>
+    </div>
+
+    <section id="s4">
+      <h2><span class="no">04</span>领域模型与数据架构</h2>
+      <p class="lead">先看五个领域概念的组合全景，再落到聚合根代码契约与物理表结构。</p>
+
+      <h3 id="s4-1" style="scroll-margin-top:16px">4.1 五大领域概念全景</h3>
+      <div class="domain">
+        <div class="dbox people"><span class="n">1</span><b>人员</b><small>Employee 只读快照<br>MemberProfile 本地属性</small></div>
+        <div class="dbox role"><span class="n">2</span><b>角色</b><small>MemberProfile.role<br>权限矩阵 + MCP 开关</small></div>
+        <div class="dbox project"><span class="n">3</span><b>项目</b><small>Project<br>编号序列 + 流程节点</small></div>
+        <div class="dbox issue"><span class="n">4</span><b>工单</b><small>Issue 聚合根<br>原子组合 · 经办 · 事件</small></div>
+        <div class="dbox notify"><span class="n">5</span><b>通知</b><small>Notification 台账<br>NotificationPolicy</small></div>
+      </div>
+
+      <h3 id="s4-2" style="scroll-margin-top:16px">4.2 核心实体、权限矩阵与聚合根行为</h3>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>操作</th><th>管理员<br><small>技术负责人/项目经理</small></th><th>报告人</th><th>经办人</th><th>项目成员</th><th>MCP 渠道约束</th></tr></thead>
+        <tbody>
+          <tr><td>创建工单</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>允许</td></tr>
+          <tr><td><b>创建原子子工单</b>（FR-003）</td><td>✓</td><td>✓（父单）</td><td>✓（父单）</td><td>✗</td><td>允许（同本人权限）</td></tr>
+          <tr><td><b>认领无人处理工单</b>（FR-039）</td><td>✓</td><td>✓</td><td>—</td><td>✓（限 OPEN 无主）</td><td><b>允许（原子互斥）</b></td></tr>
+          <tr><td>指派 / 改派经办人</td><td>✓</td><td>✓</td><td>✗</td><td>✗</td><td>允许（同本人权限）</td></tr>
+          <tr><td>开始处理 / 追加进展 / 标记解决</td><td>✓</td><td>✗</td><td>✓</td><td>✗</td><td><b>核心能力（含产出物链接）</b></td></tr>
+          <tr style="background:var(--rose-soft)"><td><b>关闭工单（CLOSED）</b></td><td>✓</td><td>✓</td><td>✗</td><td>✗</td><td><b style="color:var(--rose)">✗ 禁止（Q5，仅 Web 人工确认）</b></td></tr>
+          <tr><td>重新打开 / 项目与成员配置</td><td>✓</td><td>✓（仅重开）</td><td>✗</td><td>✗</td><td>✗（Web 端完成）</td></tr>
+        </tbody>
+      </table></div>
+
+      <div class="entity" style="margin-top:14px">
+        <div class="entity-head"><span class="b entity">聚合根</span><b>Issue · 工单聚合根核心行为</b><span class="mono">domain/issue.py</span></div>
+        <div class="entity-body">
+<pre class="light" style="margin:0"><code>class Issue:
+    # —— 原子认领（Q4=A） ——
+    def claim(self, actor: ActorContext, project: Project) -> TicketEvent:
+        # 校验: actor ∈ project.member_ids ∧ status == OPEN ∧ assignments 为空
+        # 动作: 设为唯一主负责人 + 若 IN_PROGRESS 节点启用则同步进入处理中
+
+    # —— 状态流转（含 Q1 拦截 + Q5 MCP 禁关） ——
+    def transition_to(self, target: Status, actor: ActorContext, project: Project,
+                      open_children_keys: list[str], note: str = "", artifact_links: list[str] = []) -> TicketEvent:
+        # 5 步流水线: 基础图 → 节点启用 → 权限(且 MCP 禁关) → 拦截式联动 → RESOLVED 必填说明
+
+    # —— 进展说明与产出物（FR-038） ——
+    def add_comment(self, actor: ActorContext, content: str, artifact_links: list[str] = []) -> TicketEvent:
+        # 校验: 项目成员/经办人/报告人/管理员；追加 COMMENTED 事件（含渠道与客户端标注）
+
+    # —— 原子组合关系（FR-001 ~ FR-007） ——
+    def attach_to(self, parent: Issue, ancestor_ids: set[int], parent_depth: int) -> TicketEvent:
+        # 校验: 同项目 ∧ parent.status != CLOSED ∧ self.id ∉ ancestor_ids ∧ parent_depth + 1 <= 3
+
+    # —— 计算当前可执行动作（FR-034 自描述） ——
+    def available_actions(self, actor: ActorContext, project: Project, open_children_keys: list[str]) -> list[ActionHint]:
+        # 返回 ["CLAIM", "START", "COMMENT", "RESOLVE", ...] 及不可用动作的具体原因</code></pre>
+          <div class="inv"><b>聚合不变量</b>：有经办人时恰有一个 <code>is_primary=true</code>；父子树同项目、无环、深度 ≤3；工单不可删除；<code>row_version</code> 单调递增；每个 <code>TicketEvent</code> 强制记录 <code>source_channel</code> 与 <code>client_name</code>。</div>
+        </div>
+      </div>
+
+      <h3 id="s4-3" style="scroll-margin-top:16px">4.3 工单状态机与守卫</h3>
+      <div class="fsm">
+        <span class="st open">待处理 OPEN</span>
+        <span class="tr"><span class="arr">→</span><small>认领 / 开始处理<br>经办人·管理员·成员(认领)</small></span>
+        <span class="st prog">处理中 IN_PROGRESS</span>
+        <span class="tr"><span class="arr">→</span><small>标记解决(note+链接)<br>经办人/管理员(含MCP)</small></span>
+        <span class="st done">已解决 RESOLVED</span>
+        <span class="tr"><span class="arr">→</span><small>关闭(仅 Web 人工)<br>报告人/管理员/超时自动</small></span>
+        <span class="st closed">已关闭 CLOSED</span>
+      </div>
+      <div class="inv"><b>双守卫</b>：① <b>父子拦截（Q1=A）</b>：进入 RESOLVED / CLOSED 前若 <code>open_children_keys</code> 非空，拒绝并返 <code>409 PARENT_BLOCKED_BY_CHILDREN</code>（附未关闭子单编号与下一步建议）；② <b>渠道守卫（Q5=A）</b>：MCP 渠道最高流转至 RESOLVED，禁止进入 CLOSED。</div>
+
+      <h3 id="s4-4" style="scroll-margin-top:16px">4.4 PostgreSQL 物理表结构（含 MCP 与幂等扩展）</h3>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>表名</th><th>归属领域</th><th>关键字段与约束</th><th>核心索引</th></tr></thead>
+        <tbody>
+          <tr><td><code>project</code></td><td>项目</td><td><code>id</code> PK · <code>code</code> UNIQUE · <code>issue_seq</code> · <code>member_ids</code>(JSONB) · <code>workflow</code>(JSONB)</td><td><code>code</code> UNIQUE</td></tr>
+          <tr><td><code>issue</code></td><td>工单聚合根</td><td><code>id</code> PK · <code>key</code> UNIQUE · <code>parent_issue_id</code> FK(self) · <code>project_id</code> · <code>status/type/priority/severity/env</code> · <code>resolution_note</code> · <code>artifact_links</code>(JSONB) · <code>resolved_at</code> · <code>row_version</code></td><td><code>(project_id, status)</code> · <code>parent_issue_id</code></td></tr>
+          <tr><td><code>assignment</code></td><td>经办人组</td><td><code>(issue_id, employee_id)</code> PK · <code>is_primary</code> BOOL</td><td><code>employee_id</code> · 部分唯一 <code>(issue_id) WHERE is_primary</code></td></tr>
+          <tr><td><code>ticket_event</code></td><td>审计时间轴</td><td><code>id</code> PK · <code>issue_id</code> · <code>event_type</code>(CREATED/CLAIMED/ASSIGNED/STATUS_CHANGED/COMMENTED/ATTACHED/DETACHED) · <code>operator_id</code> · <b><code>source_channel</code></b>(WEB/WECOM_BOT/MCP) · <b><code>client_name</code></b> · <code>payload</code>(JSONB)</td><td><code>(issue_id, created_at)</code> · <code>(source_channel, operator_id, created_at)</code></td></tr>
+          <tr><td><code>employee</code></td><td>员工快照</td><td><code>id</code> PK(emp-xxx) · <code>name</code> · <code>username</code> UNIQUE · <code>department</code> · <code>title</code> · <code>status</code>(active/inactive) · <code>wecom_ready</code> · <code>synced_at</code></td><td><code>status</code> · 姓名/部门 trigram 索引</td></tr>
+          <tr><td><code>member_profile</code></td><td>本地属性</td><td><code>employee_id</code> PK/FK · <code>role</code> · <code>tags</code>(JSONB) · <b><code>mcp_enabled</code></b> BOOL DEFAULT true</td><td><code>role</code> · <code>mcp_enabled</code></td></tr>
+          <tr><td><code>notification</code></td><td>Outbox 台账</td><td><code>id</code> PK · <code>event_id</code> · <code>issue_id</code> · <code>recipient_id</code> · <code>kind</code> · <code>status</code> · <code>idempotency_key</code> UNIQUE · <code>attempts</code> · <code>next_retry_at</code> · <code>external_request_id</code> · <code>last_error</code></td><td>部分索引 <code>(next_retry_at) WHERE status IN ('PENDING','FAILED')</code></td></tr>
+          <tr style="background:var(--rose-soft)"><td><code>mcp_session</code></td><td><b>MCP 授权（新增）</b></td><td><code>id</code> PK · <code>employee_id</code> FK · <code>client_name</code> · <code>refresh_token_hash</code> UNIQUE · <code>expires_at</code> · <code>revoked_at</code> · <code>last_used_at</code></td><td><code>employee_id</code> · <code>refresh_token_hash</code></td></tr>
+          <tr style="background:var(--rose-soft)"><td><code>idempotency_record</code></td><td><b>写幂等表（新增）</b></td><td><code>(actor_id, idempotency_key)</code> PK · <code>request_hash</code> · <code>status_code</code> · <code>response_body</code>(JSONB) · <code>expires_at</code>(24h)</td><td><code>expires_at</code>（定期清理）</td></tr>
+          <tr><td><code>command_action_log</code></td><td>机器人审计</td><td><code>idempotency_key</code> PK · <code>actor</code> · <code>action</code> · <code>target_id</code> · <code>before_json</code> · <code>after_json</code> · <code>request_id</code></td><td><code>created_at</code></td></tr>
+          <tr><td><code>sync_state</code> / <code>app_config</code></td><td>运维配置</td><td>同步游标与错误状态；全局配置（<code>autoCloseDays</code>、<code>mcpRateLimitPerMin</code>、<code>mcpMaxBatchSize</code>）</td><td>PK</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3 id="s4-5" style="scroll-margin-top:16px">4.5 全链路联动走查：开发者通过 Claude Code 认领并解决 APP-102</h3>
+      <div class="tasks">
+        <div class="task"><div class="tb"><span class="who" style="background:var(--rose-soft);color:var(--rose)">MCP 鉴权</span>开发者在 Claude Code 输入「帮我领一个 APP 项目的待处理工单并修复」。MCP Server 验证 OAuth Token → 解析 <code>emp-002（李四）</code> + <code>client=claude-code</code> → 实时确认在职且 <code>mcp_enabled=true</code>。</div></div>
+        <div class="task"><div class="tb"><span class="who" style="background:var(--accent-soft);color:var(--accent)">拉取与认领</span>Agent 调 <code>list_issues(projectId="APP", status="OPEN", unassigned=true)</code> 发现 <code>APP-102</code> → 调 <code>claim_issue(key="APP-102", idempotencyKey="...")</code> → 数据库行锁抢占成功，自动转为 <code>IN_PROGRESS</code>，记录「由李四通过 MCP（Claude Code）认领」。</div></div>
+        <div class="task"><div class="tb"><span class="who" style="background:var(--violet-soft);color:var(--violet)">读全上下文</span>Agent 调 <code>get_issue_context("APP-102")</code> 一次拿到描述、原子子项、历史记录与 <code>availableActions=["COMMENT","RESOLVE","CREATE_SUBTICKET"]</code>（不含 <code>CLOSE</code>）。</div></div>
+        <div class="task"><div class="tb"><span class="who" style="background:var(--emerald-soft);color:var(--emerald)">回写与通知</span>修复提 MR 后，Agent 调 <code>resolve_issue</code> 提交解决说明与 MR 链接 → 若存在未关闭原子项则返 <code>409 PARENT_BLOCKED_BY_CHILDREN</code> 及具体子单号；否则成功置 <code>RESOLVED</code>，同事务入队企微通知给报告人，报告人在 Web 端验收后点击「关闭」。</div></div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- 分篇三：API 层面与出入参设计 -->
+    <!-- ================================================================ -->
+    <div class="part-banner">
+      <span class="ptag">分篇三 · API &amp; MCP CONTRACTS</span>
+      <b>API 层面与出入参设计</b>
+      <span>统一协议规范、REST 核心接口出入参、MCP Server 工具契约与机器人接口</span>
+    </div>
+
+    <section id="s5">
+      <h2><span class="no">05</span>API 层面与出入参设计</h2>
+      <p class="lead">遵循「<b>接口即产品</b>」：Web 前端走 <code>/api/*</code>，AI 客户端走 <code>/mcp</code>（底层 1:1 映射同一应用服务），机器人走 <code>/hermes/v1/*</code>。</p>
+
+      <!-- 5.1 协议规范与错误码 -->
+      <h3 id="s5-1" style="scroll-margin-top:16px">5.1 统一协议规范与可行动错误码（FR-041）</h3>
+      <div class="grid g2">
+        <div class="card">
+          <div class="cap"><b style="font-size:13.5px">公共请求头与响应约定</b></div>
+          <ul>
+            <li><b>Base URL</b>：<code>/api</code>（JSON/UTF-8，时间戳 ISO-8601 如 <code>2026-11-25T10:30:00+08:00</code>）</li>
+            <li><b>身份头</b>：Web 过渡态 <code>X-Operator-Id: emp-001</code>；MCP 走 <code>Authorization: Bearer &lt;jwt&gt;</code></li>
+            <li><b>乐观锁</b>：更新/流转/指派/挂靠必带 <code>If-Match: &lt;rowVersion&gt;</code></li>
+            <li><b>写幂等</b>：所有写接口支持可选头 <code>Idempotency-Key: &lt;uuid&gt;</code>（MCP 工具必填参数）</li>
+            <li><b>降级标识</b>：员工接口降级时带响应头 <code>X-Directory-Stale: true</code></li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="cap"><b style="font-size:13.5px">统一可行动错误体（人机友好）</b></div>
+<pre style="margin:6px 0 0;font-size:11.5px"><code>{
+  "error": {
+    "code": "PARENT_BLOCKED_BY_CHILDREN",
+    "message": "存在未关闭的原子工单，无法流转为已解决",
+    "detail": { "openChildrenKeys": ["APP-105", "APP-106"] },
+    "suggestion": "请先完成并关闭 APP-105、APP-106 后再重试",
+    "requestId": "req_9f8a2c1d"
+  }
+}</code></pre>
+        </div>
+      </div>
+
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>HTTP</th><th>code</th><th>触发场景</th><th>suggestion（给前端与 Agent 的下一步建议）</th></tr></thead>
+        <tbody>
+          <tr><td><code>400</code></td><td><code>CYCLE_DETECTED</code> / <code>DEPTH_EXCEEDED</code> / <code>PARENT_CLOSED</code></td><td>父子关系成环、超过 3 层或父单已关闭</td><td>选择未关闭且深度 &lt; 3 的同项目工单，或作为顶层工单创建</td></tr>
+          <tr><td><code>400</code></td><td><code>RESOLUTION_NOTE_REQUIRED</code></td><td>标记已解决未填解决说明</td><td>补充 <code>note</code>（根因与修复方案）后重试</td></tr>
+          <tr><td><code>403</code></td><td><code>FORBIDDEN_SUBTASK</code> / <code>FORBIDDEN_TRANSITION</code> / <code>FORBIDDEN_ASSIGN</code></td><td>角色权限不足或流程节点已停用（<code>NODE_DISABLED</code>）</td><td>返回所需角色或联系管理员启用节点</td></tr>
+          <tr style="background:var(--rose-soft)"><td><code>403</code></td><td><code>FORBIDDEN_MCP_CLOSE</code> / <code>MCP_ACCESS_REVOKED</code></td><td>MCP 尝试关闭工单，或员工 MCP 被停用/离职</td><td>关闭工单请引导用户在 Web 端确认 / 联系管理员开通 MCP</td></tr>
+          <tr><td><code>409</code></td><td><code>CONFLICT</code> / <code>ALREADY_CLAIMED</code></td><td><code>If-Match</code> 版本过期，或工单已被他人认领</td><td>读取 <code>detail.latest</code> 最新状态后再决策</td></tr>
+          <tr><td><code>409</code></td><td><code>PARENT_BLOCKED_BY_CHILDREN</code></td><td>父工单存在未关闭原子项（FR-008）</td><td>列出 <code>openChildrenKeys</code>，提示先完成关联子项</td></tr>
+          <tr><td><code>410</code></td><td><code>EMPLOYEE_INACTIVE</code></td><td>目标经办人已离职</td><td>从在职项目成员中重新选择经办人</td></tr>
+          <tr><td><code>429</code></td><td><code>RATE_LIMITED</code></td><td>超过每人 60 次/分 或 单次批量 &gt; 50</td><td>等待 <code>Retry-After</code> 秒后重试或缩小批量</td></tr>
+        </tbody>
+      </table></div>
+
+      <!-- 5.2 REST API 核心出入参 -->
+      <h3 id="s5-2" style="scroll-margin-top:16px">5.2 REST API 核心接口出入参设计</h3>
+
+      <!-- API 1: GET /api/issues -->
+      <div class="ep">
+        <div class="ep-head">
+          <span class="m get">GET</span>
+          <span class="ep-path">/api/issues</span>
+          <span class="ep-desc">树形/筛选查询工单列表（支持「指派给我 / 我报告的 / 无人处理 / 仅根工单」）</span>
+        </div>
+        <div class="ep-body">
+          <div class="ep-meta">
+            <span><b>Query</b>：<code>projectId</code> · <code>view=tree|top</code> · <code>scope=all|assigned_to_me|reported_by_me|unassigned</code> · <code>status</code>(默认未关闭) · <code>type</code> · <code>priority</code> · <code>dueBefore</code> · <code>q</code> · <code>limit(≤50)</code> · <code>cursor</code></span>
+          </div>
+          <div class="ep-io">
+            <div>
+              <div class="lbl">请求示例（Query）</div>
+<pre><code>GET /api/issues?projectId=APP&amp;view=tree&amp;scope=assigned_to_me&amp;limit=20
+X-Operator-Id: emp-002</code></pre>
+            </div>
+            <div>
+              <div class="lbl">响应 200 OK</div>
+<pre><code>{
+  "items": [{
+    "id": 102, "key": "APP-102", "title": "蓝牙重连偶发断链",
+    "type": "BUG", "status": "IN_PROGRESS", "priority": "P1",
+    "severity": "CRITICAL", "env": "TEST", "versionTag": "v2.3.1",
+    "projectId": "APP", "parentIssueId": null,
+    "reporter": {"id": "emp-004", "name": "赵六"},
+    "assignees": [{"id": "emp-002", "name": "李四", "isPrimary": true}],
+    "dueDate": "2026-11-28", "rowVersion": 4,
+    "childrenProgress": {"total": 2, "closed": 1},
+    "children": [{ "id": 105, "key": "APP-105", "status": "OPEN", "..." : "..." }]
+  }],
+  "total": 12, "nextCursor": "eyJpZCI6MTAyfQ=="
+}</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- API 2: POST /api/issues -->
+      <div class="ep">
+        <div class="ep-head">
+          <span class="m post">POST</span>
+          <span class="ep-path">/api/issues</span>
+          <span class="ep-desc">创建顶层工单或原子子工单（带 parentKey 即拆解子单，FR-001/002）</span>
+        </div>
+        <div class="ep-body">
+          <div class="ep-meta"><span><b>Headers</b>：<code>X-Operator-Id</code> · <code>Idempotency-Key</code>(可选)</span><span><b>错误</b>：<code>400 CYCLE/DEPTH/PARENT_CLOSED</code> · <code>403 FORBIDDEN_SUBTASK</code> · <code>410 EMPLOYEE_INACTIVE</code></span></div>
+          <div class="ep-io">
+            <div>
+              <div class="lbl">请求体 Request Body</div>
+<pre><code>{
+  "parentKey": "APP-102",        // 可选；传值则为原子子工单
+  "projectId": "APP",            // 子工单时强制继承父单项目
+  "title": "安卓端 BLE 心跳超时修复",
+  "description": "复现步骤...",
+  "type": "BUG",                 // 子工单默认沿用父单，可覆盖
+  "env": "TEST", "versionTag": "v2.3.1",
+  "priority": "P1", "severity": "NORMAL",
+  "dueDate": "2026-11-28",
+  "assignees": [{"id": "emp-002", "isPrimary": true}],
+  "flowMode": "AUTO"             // AUTO=指派即受理 | KEEP=待处理
+}</code></pre>
+            </div>
+            <div>
+              <div class="lbl">响应 201 Created</div>
+<pre><code>{
+  "id": 105, "key": "APP-105", "parentIssueId": 102,
+  "parentKey": "APP-102", "projectId": "APP",
+  "status": "IN_PROGRESS",       // flowMode=AUTO 且节点启用
+  "rowVersion": 1,
+  "assignees": [{"id": "emp-002", "name": "李四", "isPrimary": true}],
+  "notificationPreview": {
+    "queued": 1, "skipped": 0, "details": []
+  },
+  "createdAt": "2026-11-25T10:15:00+08:00"
+}</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- API 3: GET /api/issues/{key} -->
+      <div class="ep hot">
+        <div class="ep-head">
+          <span class="m get">GET</span>
+          <span class="ep-path">/api/issues/{key}</span>
+          <span class="ep-desc">一次读全上下文（字段 + 父子 + 时间轴 + 通知汇总 + 当前可执行动作，FR-034）</span>
+        </div>
+        <div class="ep-body">
+          <div class="ep-io">
+            <div>
+              <div class="lbl">请求示例</div>
+<pre><code>GET /api/issues/APP-102
+X-Operator-Id: emp-002
+# MCP 内部复用同一查询服务返回全上下文</code></pre>
+            </div>
+            <div>
+              <div class="lbl">响应 200 OK（完整上下文快照）</div>
+<pre><code>{
+  "issue": {
+    "key": "APP-102", "title": "蓝牙重连偶发断链", "status": "IN_PROGRESS",
+    "description": "...", "resolutionNote": "", "artifactLinks": [],
+    "rowVersion": 4, "assignees": [{"id":"emp-002","name":"李四","isPrimary":true}]
+  },
+  "parent": null,
+  "children": [
+    {"key":"APP-105","title":"安卓端修复","status":"OPEN","primaryAssignee":"李四"}
+  ],
+  "openChildrenKeys": ["APP-105"],
+  "availableActions": [
+    {"action": "COMMENT", "allowed": true},
+    {"action": "RESOLVE", "allowed": false, "reason": "存在未关闭原子项 APP-105"},
+    {"action": "CLOSE",   "allowed": false, "reason": "需先流转为已解决且由报告人/管理员确认"}
+  ],
+  "events": [{
+    "id": 901, "type": "CLAIMED", "operator": {"id":"emp-002","name":"李四"},
+    "sourceChannel": "MCP", "clientName": "claude-code",
+    "createdAt": "2026-11-25T10:20:00+08:00"
+  }],
+  "notificationSummary": {"sent": 1, "pending": 0, "failed": 0, "skipped": 0}
+}</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- API 4: POST /api/issues/{key}/claim & comments & transitions -->
+      <div class="ep hot">
+        <div class="ep-head">
+          <span class="m post">POST</span>
+          <span class="ep-path">/api/issues/{key}/claim</span>
+          <span class="ep-desc">原子认领无人处理工单（先到先得，项目成员可用，FR-039 · Q4=A）</span>
+        </div>
+        <div class="ep-body">
+          <div class="ep-meta"><span><b>Headers</b>：<code>Idempotency-Key</code></span><span><b>错误</b>：<code>409 ALREADY_CLAIMED</code> · <code>403 NOT_PROJECT_MEMBER</code> · <code>400 INVALID_STATE</code></span></div>
+          <div class="ep-io">
+            <div>
+              <div class="lbl">请求体 Request Body</div>
+<pre><code>{
+  "startImmediately": true,      // 默认 true，若处理中节点启用则置 IN_PROGRESS
+  "comment": "开始排查蓝牙断链日志" // 可选
+}</code></pre>
+            </div>
+            <div>
+              <div class="lbl">响应 200 OK</div>
+<pre><code>{
+  "key": "APP-102", "status": "IN_PROGRESS", "rowVersion": 2,
+  "assignees": [{"id": "emp-002", "name": "李四", "isPrimary": true}],
+  "event": {"id": 901, "type": "CLAIMED", "sourceChannel": "MCP"}
+}</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ep hot">
+        <div class="ep-head">
+          <span class="m post">POST</span>
+          <span class="ep-path">/api/issues/{key}/transitions</span>
+          <span class="ep-desc">状态流转 / 提交解决结果与产出物链接（FR-008 / FR-030 / FR-038）</span>
+        </div>
+        <div class="ep-body">
+          <div class="ep-meta"><span><b>Headers</b>：<code>If-Match: &lt;rowVersion&gt;</code> · <code>Idempotency-Key</code></span><span><b>错误</b>：<code>409 CONFLICT</code> · <code>409 PARENT_BLOCKED_BY_CHILDREN</code> · <code>403 FORBIDDEN_MCP_CLOSE</code></span></div>
+          <div class="ep-io">
+            <div>
+              <div class="lbl">请求体 Request Body</div>
+<pre><code>{
+  "target": "RESOLVED",          // IN_PROGRESS | RESOLVED | CLOSED | OPEN
+  "note": "修复重连状态机竞态，已补单测",
+  "artifactLinks": [             // 新增：产出物链接（MR/PR/Commit）
+    {"label": "MR !412", "url": "https://git.internal/app/mr/412"}
+  ]
+}</code></pre>
+            </div>
+            <div>
+              <div class="lbl">响应 200 OK</div>
+<pre><code>{
+  "key": "APP-105", "status": "RESOLVED", "rowVersion": 5,
+  "resolvedAt": "2026-11-25T11:05:00+08:00",
+  "assignees": [{"id": "emp-004", "name": "赵六", "isPrimary": true}],
+  "autoAssignedByWorkflow": true,
+  "notificationPreview": {"queued": 1, "skipped": 0}
+}</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ep">
+        <div class="ep-head">
+          <span class="m post">POST</span>
+          <span class="ep-path">/api/issues/{key}/comments</span>
+          <span class="ep-desc">追加处理进展说明与产出物链接（不改变工单状态，FR-038）</span>
+        </div>
+        <div class="ep-body">
+          <div class="ep-io">
+            <div>
+              <div class="lbl">请求体 Request Body</div>
+<pre><code>{
+  "content": "已定位根因为 GATT 回调线程未加锁，正在编写修复补丁",
+  "artifactLinks": [
+    {"label": "日志片段", "url": "https://logs.internal/trace/8821"}
+  ]
+}</code></pre>
+            </div>
+            <div>
+              <div class="lbl">响应 201 Created</div>
+<pre><code>{
+  "eventId": 908, "issueKey": "APP-105", "type": "COMMENTED",
+  "operator": {"id": "emp-002", "name": "李四"},
+  "sourceChannel": "MCP", "clientName": "claude-code",
+  "createdAt": "2026-11-25T10:42:00+08:00"
+}</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 其余 REST 接口汇总表 -->
+      <h4>其余 REST 接口速查表（完整覆盖所有业务域）</h4>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>方法与路径</th><th>用途</th><th>核心入参</th><th>核心出参</th></tr></thead>
+        <tbody>
+          <tr><td><code>PATCH /api/issues/{key}</code></td><td>内联编辑字段</td><td>Header <code>If-Match</code>；Body 可选 title/description/priority/severity/env/versionTag/dueDate</td><td>更新后完整工单 + 新 <code>rowVersion</code></td></tr>
+          <tr><td><code>PUT /api/issues/{key}/assignees</code></td><td>整组替换经办人</td><td>Header <code>If-Match</code>；<code>{assignees:[{id,isPrimary}]}</code></td><td><code>{added[], removed[], rowVersion, notificationPreview}</code></td></tr>
+          <tr><td><code>POST /api/issues/{key}/parent</code></td><td>原子挂靠 / 移出</td><td>Header <code>If-Match</code>；<code>{action:"ATTACH"|"DETACH", parentKey?}</code></td><td>更新后工单（含新 <code>parentIssueId</code>）</td></tr>
+          <tr><td><code>POST /api/batch/assign</code></td><td>批量分发（≤50）</td><td><code>{issueKeys[], mode:"REPLACE"|"APPEND", assignees[], autoStart}</code></td><td><code>{results:[{key, ok, error?, added[]}]}</code></td></tr>
+          <tr style="background:var(--rose-soft)"><td><code>GET /api/meta</code></td><td><b>业务自描述元数据</b></td><td>Query <code>projectId?</code></td><td>状态枚举、流转图、角色权限矩阵、字段约束（FR-035）</td></tr>
+          <tr><td><code>GET /api/employees</code></td><td>员工快照检索</td><td><code>q</code> · <code>department</code> · <code>status=active</code> · <code>include_inactive</code></td><td>员工列表 + Header <code>X-Directory-Stale</code></td></tr>
+          <tr><td><code>POST /api/employees/refresh</code></td><td>手动触发同步</td><td>管理员身份</td><td><code>{syncedAt, total, stale}</code></td></tr>
+          <tr><td><code>GET/PATCH /api/members/{empId}</code></td><td>成员角色/标签/MCP开关</td><td><code>{role?, tags?, mcpEnabled?}</code></td><td>完整 <code>MemberProfile</code>（停用 MCP 立即生效）</td></tr>
+          <tr><td><code>GET/POST/PATCH /api/projects</code></td><td>项目与状态流转配置</td><td><code>{code, name, memberIds[], workflow[]}</code></td><td>项目配置对象（校验节点人员在职）</td></tr>
+          <tr><td><code>GET /api/notifications</code></td><td>通知台账查询</td><td><code>issueKey</code> · <code>status</code> · <code>days</code> · <code>cursor</code></td><td>台账分页（含 <code>externalRequestId</code>、<code>lastError</code>）</td></tr>
+          <tr><td><code>POST /api/notifications/{id}/retry</code></td><td>管理员手动重发</td><td>路径 <code>id</code>（幂等键不变）</td><td><code>{id, status:"PENDING", nextRetryAt}</code></td></tr>
+          <tr><td><code>GET/PUT /api/config</code> · <code>/api/healthz</code></td><td>全局配置与健康探针</td><td><code>{autoCloseDays, mcpRateLimitPerMin, mcpMaxBatchSize}</code></td><td>配置值 / <code>{db:"ok", employeeSync, hermes}</code></td></tr>
+        </tbody>
+      </table></div>
+
+      <!-- 5.3 MCP Server 工具契约 -->
+      <h3 id="s5-3" style="scroll-margin-top:16px"><span class="b new">重点</span>5.3 MCP Server 工具与资源契约（<code>/mcp</code> · Streamable HTTP）</h3>
+      <p>系统统一暴露 <b>8 个 Tools + 2 个 Resources</b>。每个 Tool 均自带完整的 JSON Schema 描述与错误建议，底层直接调用应用服务，<b>刻意不提供 <code>close_issue</code>（决策 Q5=A）</b>。</p>
+
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>MCP Tool / Resource</th><th>底层映射服务</th><th>关键入参（JSON Schema）</th><th>返回内容 &amp; 关键约束</th></tr></thead>
+        <tbody>
+          <tr><td><span class="m mcp">Tool</span> <code>list_issues</code></td><td><code>IssueService.list</code></td><td><code>scope</code>(assigned_to_me/reported_by_me/unassigned/all) · <code>projectId?</code> · <code>status?</code> · <code>type?</code> · <code>dueBefore?</code> · <code>limit(≤50)</code></td><td>默认仅未关闭工单摘要列表（key/title/priority/dueDate/status/childrenProgress）</td></tr>
+          <tr><td><span class="m mcp">Tool</span> <code>get_issue_context</code></td><td><code>IssueService.get_detail</code></td><td><code>key</code>(必填，如 <code>APP-102</code>)</td><td>一次读全上下文：字段、描述、父级、原子子项及状态、时间轴、<code>availableActions[]</code></td></tr>
+          <tr><td><span class="m mcp">Tool</span> <code>claim_issue</code></td><td><code>IssueService.claim</code></td><td><code>key</code> · <code>idempotencyKey</code>(必填) · <code>comment?</code></td><td>原子认领无人处理工单并置处理中；冲突返 <code>ALREADY_CLAIMED</code></td></tr>
+          <tr><td><span class="m mcp">Tool</span> <code>start_issue</code></td><td><code>IssueService.transition</code></td><td><code>key</code> · <code>rowVersion</code> · <code>idempotencyKey</code>(必填)</td><td>将已指派给自己的 OPEN 工单置为 <code>IN_PROGRESS</code></td></tr>
+          <tr><td><span class="m mcp">Tool</span> <code>add_issue_comment</code></td><td><code>IssueService.comment</code></td><td><code>key</code> · <code>content</code> · <code>artifactLinks[]?</code> · <code>idempotencyKey</code></td><td>追加进展说明与链接；时间轴标注「员工 via MCP 客户端」</td></tr>
+          <tr><td><span class="m mcp">Tool</span> <code>resolve_issue</code></td><td><code>IssueService.transition</code></td><td><code>key</code> · <code>rowVersion</code> · <code>resolutionNote</code>(必填) · <code>artifactLinks[]?</code> · <code>idempotencyKey</code></td><td>流转至 <code>RESOLVED</code> 并通知报告人；有未关闭子单时拦截并列出子单号</td></tr>
+          <tr><td><span class="m mcp">Tool</span> <code>create_subticket</code></td><td><code>IssueService.create</code></td><td><code>parentKey</code> · <code>title</code> · <code>description?</code> · <code>priority?</code> · <code>assigneeIds[]?</code> · <code>idempotencyKey</code></td><td>拆解原子子工单（项目自动继承，需具备父单权限）</td></tr>
+          <tr><td><span class="m mcp">Tool</span> <code>get_system_meta</code></td><td><code>MetaService.get_meta</code></td><td><code>projectId?</code></td><td>返回状态枚举、项目流程配置、角色权限矩阵与流转规则</td></tr>
+          <tr><td><span class="m get">Res</span> <code>ticket://meta/workflow</code></td><td><code>MetaService</code></td><td>只读资源 URI</td><td>各项目启停节点与流转约束 JSON（供 Agent 上下文加载）</td></tr>
+          <tr><td><span class="m get">Res</span> <code>ticket://meta/permissions</code></td><td><code>MetaService</code></td><td>只读资源 URI</td><td>角色权限矩阵与 MCP 能力边界说明（明确标注不含关闭工单）</td></tr>
+        </tbody>
+      </table></div>
+
+      <div class="ep hot">
+        <div class="ep-head">
+          <span class="m mcp">CONFIG</span>
+          <span class="ep-path">零门槛接入配置样例（FR-042 · 官方标准：Claude Code / Codex）</span>
+          <span class="ep-desc">推荐 CLI 一键添加 · 无需 API Key · 通过企微机器人「极简2号」完成登录授权</span>
+        </div>
+        <div class="ep-body">
+          <div class="ep-io">
+            <div>
+              <div class="lbl">Claude Code（<a href="https://code.claude.com/docs/en/mcp-quickstart" rel="noopener" target="_blank">官方 Quickstart</a>）</div>
+<pre><code># ① 推荐：命令行一键添加（--scope user 全项目生效；改 project 写入仓库 .mcp.json 共享）
+claude mcp add --transport http --scope user ticket https://ticket.internal/mcp
+
+# ② 校验配置并在会话内通过极简2号完成首次登录授权
+claude mcp get ticket
+# 进入 claude 会话执行 /mcp → 选择 ticket 完成极简2号登录授权并确认 connected
+
+# 或直接提交项目根目录 .mcp.json 供团队共享（必须显式声明 type: "http"）
+{
+  "mcpServers": {
+    "ticket": {
+      "type": "http",
+      "url": "https://ticket.internal/mcp"
+    }
+  }
+}</code></pre>
+            </div>
+            <div>
+              <div class="lbl">Codex CLI（<a href="https://developers.openai.com/codex/config-file/config-sample" rel="noopener" target="_blank">官方 Config Reference</a>）</div>
+<pre><code># ① 推荐：命令行添加远程 Streamable HTTP MCP（自动写入 ~/.codex/config.toml）
+codex mcp add ticket --url https://ticket.internal/mcp
+
+# ② 显式执行一次 OAuth 2.1 + PKCE 极简2号登录授权（令牌由客户端安全托管）
+codex mcp login ticket
+
+# 对应的 ~/.codex/config.toml 片段
+[mcp_servers.ticket]
+url = "https://ticket.internal/mcp"
+
+# 可选：若极简2号登录回调白名单要求固定本地回调端口
+# mcp_oauth_callback_port = 4321</code></pre>
+            </div>
+          </div>
+          <div class="flag hot" style="margin:10px 0 0">
+            <b>联调注意事项</b>：服务端必须完整暴露 <code>/.well-known/oauth-protected-resource</code>（RFC 9728）与 <code>/.well-known/oauth-authorization-server</code> 元数据，且 <code>issuer</code> 字段须与授权服务地址严格一致，否则 Codex 执行 <code>codex mcp login</code> 会报 <code>Authorization server issuer mismatch</code>（<a href="https://github.com/openai/codex/issues/38944" rel="noopener" target="_blank">openai/codex #38944</a>）；Claude Code 若省略 <code>"type": "http"</code> 会被误判为 <code>stdio</code>（<a href="https://code.claude.com/docs/en/mcp" rel="noopener" target="_blank">Claude Code MCP 文档</a>）。
+          </div>
+        </div>
+      </div>
+
+      <!-- 5.4 机器人入站接口契约 -->
+      <h3 id="s5-4" style="scroll-margin-top:16px">5.4 企微机器人「极简2号」入站接口详设（Bug 示例 · 对齐 <a href="http://<HERMES_HOST>:17898/docs/commands" rel="noopener" target="_blank">Hermes 规范 v1.2</a>）</h3>
+      <p>读写令牌严格分离（<code>HERMES_READ_TOKEN</code> 仅允许查询，<code>HERMES_WRITE_TOKEN</code> 仅允许白名单写动作）；所有接口仅内网可达，通过 <code>X-Request-Id</code> / <code>request_id</code> 双向审计对账。</p>
+
+      <!-- 5.4.1 GET /hermes/v1/query -->
+      <div class="ep">
+        <div class="ep-head">
+          <span class="m get">GET</span>
+          <span class="ep-path">/hermes/v1/query</span>
+          <span class="ep-desc">Bug 列表查询（对应 <code>bug</code> / <code>buglist</code> · 只读无副作用 · 5 秒硬超时）</span>
+        </div>
+        <div class="ep-body">
+          <div class="ep-meta">
+            <span><b>Headers</b>：<code>Authorization: Bearer &lt;HERMES_READ_TOKEN&gt;</code> · <code>X-Request-Id</code>(对账)</span>
+            <span><b>Query</b>：<code>topic=bug</code>(必填) · <code>scope=self</code>(必填) · <code>actor</code>(必填，系统账号) · <code>limit</code>(默认50/最大100) · <code>cursor</code>(不透明游标) · <code>filters</code>(URL 编码 JSON) · <code>sort</code>(如 <code>updated_at:desc</code>)</span>
+          </div>
+          <div class="ep-io">
+            <div>
+              <div class="lbl">请求示例（查询我的未关闭 Bug）</div>
+<pre><code>GET /hermes/v1/query?topic=bug&amp;scope=self&amp;actor=emp-002&amp;limit=50&amp;sort=updated_at:desc
+Authorization: Bearer &lt;HERMES_READ_TOKEN&gt;
+X-Request-Id: req-3f9c8a1b
+
+# 失败响应（403 无权查看范围 / 401 令牌无效）
+{
+  "error": {
+    "code": "forbidden",
+    "message": "actor 无权查看该范围"
+  }
+}</code></pre>
+            </div>
+            <div>
+              <div class="lbl">响应 200 OK（空结果返空 items，不报错）</div>
+<pre><code>{
+  "items": [{
+    "id": "APP-102",
+    "title": "蓝牙重连偶发断链",
+    "status": "处理中",
+    "url": "https://ticket.internal/issues/APP-102",
+    "updated_at": "2026-11-26T10:20:00+08:00",
+    "extra": {
+      "priority": "P1",
+      "severity": "致命",
+      "project": "APP",
+      "due": "2026-11-28"
+    }
+  }],
+  "total": 5,
+  "next_cursor": null,
+  "summary": {"待处理": 2, "处理中": 3},
+  "generated_at": "2026-11-26T10:25:00+08:00"
+}</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5.4.2 POST /hermes/v1/action -->
+      <div class="ep hot">
+        <div class="ep-head">
+          <span class="m post">POST</span>
+          <span class="ep-path">/hermes/v1/action</span>
+          <span class="ep-desc">Bug 状态流转 / 认领 / 关闭确认 / 表单新建（白名单动作 · 强制幂等 · 每次单对象）</span>
+        </div>
+        <div class="ep-body">
+          <div class="ep-meta">
+            <span><b>Headers</b>：<code>Authorization: Bearer &lt;HERMES_WRITE_TOKEN&gt;</code> · <code>Content-Type: application/json</code></span>
+            <span><b>白名单 action</b>：<code>claim</code>（认领） · <code>fix</code>（标记已解决） · <code>close</code>（危险确认关闭） · <code>create</code>（表单新建）</span>
+          </div>
+          <div class="ep-io">
+            <div>
+              <div class="lbl">请求体示例（状态确认后关闭 Bug：<code>bug close APP-102</code>）</div>
+<pre><code>{
+  "action": "close",
+  "target_id": "APP-102",           // V1 每次仅处理单个对象
+  "actor": "emp-004",               // 经极简2号目录解析，服务端二次鉴权
+  "params": {},                     // V1 动作默认传 {}; create 时传表单字段
+  "request_id": "req-91d4a2c0",     // 双向审计对账主键
+  "idempotency_key": "e2b7f409..."  // 必填；存入 command_action_log 防重
+}
+
+# 表单新建（bug new）时 params 示例：
+# "action": "create", "target_id": null,
+# "params": {"projectId":"APP","title":"首页白屏","priority":"P1","assigneeIds":["emp-002"]}</code></pre>
+            </div>
+            <div>
+              <div class="lbl">响应 200 OK（卡片状态严格以返回 item 为准）</div>
+<pre><code>{
+  "ok": true,
+  "message": "已关闭 Bug APP-102",
+  "item": {
+    "id": "APP-102",
+    "title": "蓝牙重连偶发断链",
+    "status": "已关闭",
+    "assignee": "李四",
+    "url": "https://ticket.internal/issues/APP-102"
+  },
+  "updated_at": "2026-11-26T11:08:00+08:00"
+}
+
+// 失败示例（403 无权关闭 / 409 存在未关闭原子子单拦截）：
+// {"ok": false, "error": {"code": "forbidden", "message": "无权关闭该 Bug，仅报告人或管理员可关闭"}}
+// {"ok": false, "error": {"code": "parent_blocked", "message": "存在未关闭原子工单 APP-105，请先处理"}}</code></pre>
+            </div>
+          </div>
+          <div class="tbl-wrap" style="margin-top:10px"><table>
+            <thead><tr><th>安全与契约硬约束</th><th>TickPatch 服务端落地实现</th></tr></thead>
+            <tbody>
+              <tr><td><b>按 actor 鉴权 + 动作白名单</b></td><td>非白名单 <code>action</code> 直接 <code>400</code>；解析 <code>actor</code> 查本地在职状态与角色矩阵，无权返 <code>403 forbidden</code></td></tr>
+              <tr><td><b>幂等防重与状态一致</b></td><td>以 <code>idempotency_key</code> 为主键写 <code>command_action_log</code>，重放直接返回首次响应；操作后必回最新 <code>item</code></td></tr>
+              <tr><td><b>审计对账与原子联动</b></td><td>同事务记录 <code>before_json / after_json / request_id</code>；<code>fix / close</code> 照常走 FR-008 拦截式联动与 Outbox 通知</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- 分篇四：安全、部署、观测与代码结构 -->
+    <!-- ================================================================ -->
+    <div class="part-banner">
+      <span class="ptag">分篇四 · OPS &amp; GOVERNANCE</span>
+      <b>安全、部署、故障模式与代码结构</b>
+      <span>凭据边界、容器拓扑、故障恢复预案与工程目录落位</span>
+    </div>
+
+    <section id="s6">
+      <h2><span class="no">06</span>安全、部署与故障模式</h2>
+      <p class="lead">所有外部凭据仅存服务端环境变量；单机 Docker Compose 承载全栈，外部故障优雅降级。</p>
+
+      <div class="grid g2">
+        <div class="card">
+          <div class="cap"><b style="font-size:13.5px">服务端环境变量凭据清单（FR-023）</b></div>
+          <div class="tbl-wrap"><table>
+            <thead><tr><th>环境变量</th><th>用途</th></tr></thead>
+            <tbody>
+              <tr><td><code>EMPLOYEE_CLIENT_ID / SECRET</code></td><td>员工信息服务 Basic 鉴权（只读）</td></tr>
+              <tr><td><code>HERMES_API_TOKEN / CLIENT_ID</code></td><td>Hermes 推送鉴权（README 旧明文令牌须吊销轮换）</td></tr>
+              <tr><td><code>HERMES_READ_TOKEN / WRITE_TOKEN</code></td><td>我方签发，供 Hermes 调用查询/操作接口</td></tr>
+              <tr><td><code>JIXING2_OAUTH_CLIENT_ID / SECRET</code></td><td>MCP OAuth2.1 企微机器人「极简2号」登录</td></tr>
+              <tr><td><code>MCP_JWT_SIGNING_KEY</code></td><td>签发/校验 MCP 短期 Access Token</td></tr>
+              <tr><td><code>DATABASE_URL</code></td><td>PostgreSQL 连接串</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+        <div class="card">
+          <div class="cap"><b style="font-size:13.5px">部署拓扑与可观测性</b></div>
+          <div class="arch" style="margin:6px 0 10px">
+            <div class="layer" style="padding:10px 12px">
+              <div class="tag">Docker Compose · 内网部署</div>
+              <div class="boxes">
+                <span class="box sub">nginx:443<small> SPA · /api · /mcp · /hermes</small></span>
+                <span class="pa">→</span>
+                <span class="box">backend:8000<small> Uvicorn 单进程</small></span>
+                <span class="pa">→</span>
+                <span class="box db">postgres:5432<small> 数据卷+日备</small></span>
+              </div>
+            </div>
+          </div>
+          <ul>
+            <li><b>结构化 JSON 日志</b>：必含 <code>request_id</code>、<code>actor</code>、<code>channel</code>、<code>client_name</code>、<code>issue_key</code>、耗时与外部 <code>request_id</code>；自动脱敏所有 Token/Secret。</li>
+            <li><b>核心监控指标</b>：Outbox 积压量/最老待发年龄、员工快照年龄、MCP 调用频次/429 限流次数、409 并发冲突次数。</li>
+            <li><b>就绪探针</b>：仅 PostgreSQL 不可达时判未就绪；员工/Hermes 不可达允许降级运行。</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>故障模式与降级恢复矩阵</h3>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>故障场景</th><th>用户 / Agent 感知</th><th>系统行为</th><th>恢复方式</th></tr></thead>
+        <tbody>
+          <tr><td><b>Hermes 推送不可用 / 未私聊</b></td><td>工单操作正常成功；时间轴可见待发送或失败原因</td><td>保留 Outbox，退避重试 ≤5 次</td><td>自动恢复；超限后管理员手动重发</td></tr>
+          <tr><td><b>员工信息服务不可用</b></td><td>选择器照常可用，顶部提示「缓存数据」</td><td>读本地快照 + <code>X-Directory-Stale: true</code></td><td>下一轮同步成功后自动清除</td></tr>
+          <tr><td><b>Agent 并发认领 / 修改冲突</b></td><td>仅一个成功，其余收 <code>409</code> + 最新状态与建议</td><td>行锁 / 乐观锁严格防覆盖</td><td>Agent 按 <code>suggestion</code> 读取最新快照重决策</td></tr>
+          <tr><td><b>Agent 重复重试 / 死循环</b></td><td>返回首次结果或触发限流 <code>429</code></td><td>幂等表防重 + 60次/分滑动窗口限流</td><td>等待 <code>Retry-After</code> 或人工介入</td></tr>
+          <tr><td><b>账号异常 / 员工离职</b></td><td>MCP 下一次调用立返 <code>403 MCP_ACCESS_REVOKED</code></td><td>管理员一键关闭或同步自动失效</td><td>历史审计保留；未关闭工单提示改派</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="s7">
+      <h2><span class="no">07</span>代码结构与关键架构决策</h2>
+      <p class="lead">目录结构直接映射分层边界；每条决策均记录理由与放弃的替代方案。</p>
+      <div class="grid g2">
+        <div class="card">
+          <div class="cap"><b style="font-size:13.5px">工程目录结构</b></div>
+<pre class="light" style="margin:6px 0 0;font-size:11.5px"><code>backend/
+├── app/
+│   ├── domain/          # issue · assignment · event · policy
+│   │                    # employee · project · notification · meta
+│   ├── application/     # issue_svc · workflow_svc · employee_svc
+│   │                    # notify_svc · meta_svc · idempotency
+│   ├── api/             # REST /api/* routers · schemas · deps
+│   ├── mcp/             # MCP Server (/mcp) · oauth21 · tools · resources
+│   ├── adapters/
+│   │   ├── inbound/     # hermes_command (/hermes/v1/*)
+│   │   └── outbound/    # employee_client · hermes_pusher · jixing2_oauth
+│   └── infrastructure/  # db · orm · workers (outbox/sync/autoclose)
+├── alembic/  tests/     # domain / api / mcp / integration
+frontend/
+└── src/                 # api/ pages/ components/ stores/
+docker-compose.yml       # nginx + backend + postgres</code></pre>
+        </div>
+        <div class="card">
+          <div class="cap"><b style="font-size:13.5px">核心架构决策记录（ADR）</b></div>
+          <div class="tbl-wrap" style="margin:6px 0 0"><table>
+            <thead><tr><th>决策</th><th>核心理由（vs 放弃方案）</th></tr></thead>
+            <tbody>
+              <tr><td><b>统一 MCP Server + OAuth2.1</b></td><td>零令牌门槛、企微机器人「极简2号」统一登录与即时止损（放弃：员工自建 PAT）</td></tr>
+              <tr><td><b>三端收敛单一应用层</b></td><td>规则只写一遍，Web/MCP/机器人 100% 行为一致（放弃：独立 Agent 后端）</td></tr>
+              <tr><td><b>Outbox + 进程内 Worker</b></td><td>同事务防丢、零 MQ 运维成本、行锁可扩容（放弃：同步调用 / MQ）</td></tr>
+              <tr><td><b>PG 幂等表 + 乐观锁</b></td><td>零 Redis 依赖即可防并发覆盖与 Agent 重复写（放弃：引入 Redis）</td></tr>
+              <tr><td><b>MCP 物理剔除 Close</b></td><td>验收闸口留给人，防止 Agent 误关（放弃：开放管理员通过 MCP 关闭）</td></tr>
+            </tbody>
+          </table></div>
+        </div>
+      </div>
+    </section>
+
+    <footer>TickPatch · Feature 001 总体技术架构、领域模型与 API 契约 · 2026-11-25 · 配套：《需求文档_001_工单系统》</footer>
+  </div></main>
+</div>
+
+<script>
+  const links=[...document.querySelectorAll('#toc a')];
+  const map=new Map(links.map(a=>[a.getAttribute('href').slice(1),a]));
+  const io=new IntersectionObserver(es=>{
+    es.forEach(e=>{ if(e.isIntersecting){
+      links.forEach(l=>l.classList.remove('on'));
+      const a=map.get(e.target.id); if(a) a.classList.add('on');
+    }});
+  },{rootMargin:'-10% 0px -70% 0px'});
+  document.querySelectorAll('section[id],h3[id]').forEach(el=>io.observe(el));
+  links.forEach(a=>a.addEventListener('click',()=>document.querySelector('.side').classList.remove('open')));
+</script>
+</body>
+</html>

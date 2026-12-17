@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1" name="viewport">
+<title>命令接入规范 · Hermes 极简2号</title>
+<style>
+  :root{--bg:#f6f7f9;--card:#fff;--ink:#1f2430;--muted:#667085;--line:#e4e7ec;
+        --brand:#2457c5;--ok:#067647;--warn:#b54708;--danger:#b42318;--code-bg:#0f172a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:15px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+  .wrap{max-width:920px;margin:0 auto;padding:32px 24px 64px}
+  h1{font-size:26px;margin:0 0 6px}
+  .sub{color:var(--muted);margin-bottom:24px}
+  h2{font-size:18px;margin:34px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+  h3{font-size:15px;margin:20px 0 6px}
+  h4{font-size:14px;margin:16px 0 4px}
+  p,li{color:#344054}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+       background:#eef1f6;padding:1px 5px;border-radius:4px;font-size:.92em}
+  pre{background:var(--code-bg);color:#e6edf7;padding:14px 16px;border-radius:8px;
+      overflow:auto;font-size:13px;line-height:1.6}
+  pre code{background:none;padding:0;color:inherit;font-size:inherit}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;margin:10px 0}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:600;font-size:12px;background:#fafbfc}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin:16px 0}
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600}
+  .pill.get{background:#e7f6ec;color:var(--ok)}
+  .pill.post{background:#e7f0ff;color:var(--brand)}
+  .warn{background:#fff7ed;border-left:3px solid #f79009;padding:10px 14px;border-radius:6px;margin:12px 0;font-size:13.5px}
+  .ok{background:#ecfdf3;border-left:3px solid #12b76a;padding:10px 14px;border-radius:6px;margin:12px 0;font-size:13.5px}
+  .danger{background:#fef3f2;border-left:3px solid var(--danger);padding:10px 14px;border-radius:6px;margin:12px 0;font-size:13.5px}
+  .toc{columns:2;column-gap:32px;font-size:13.5px}
+  .toc a{color:var(--brand);text-decoration:none}
+  .toc a:hover{text-decoration:underline}
+  @media (max-width:640px){.toc{columns:1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>命令接入规范</h1>
+  <div class="sub">让业务系统响应员工在极简2号里发来的命令：<b>查询</b>与<b>处理</b> · v1.3（2026-11-26）</div>
+
+  <div class="card">
+    <b>一句话</b>：你的系统提供<b>查询接口</b>（可选再加<b>操作接口</b>），并交一份
+    <b>命令声明</b>；员工私聊「命令」时，极简2号带着他的身份调用你的接口——
+    查询结果变成卡片，危险操作先确认，处理结果再回一张卡。
+  </div>
+
+  <div class="warn">
+    <b>部署状态（2026-11-26）：</b>命令平台已在极简2号私聊上线，适配器打补丁后
+    私聊文本会进入命令平台；<code>bug</code> 已接 OpenProject 真实接口。
+    其他系统接入时仍按本页契约声明；标注「V1 未实现」的能力尚未开放。
+  </div>
+
+  <h2 id="toc">目录</h2>
+  <div class="toc">
+    <div><a href="#scope">1. 这份规范管什么</a></div>
+    <div><a href="#flow">2. 调用链与分工</a></div>
+    <div><a href="#identity">3. 身份与权限</a></div>
+    <div><a href="#syntax">4. 命令语法与声明</a></div>
+    <div><a href="#api">5. 查询接口契约</a></div>
+    <div><a href="#action">6. 操作接口契约</a></div>
+    <div><a href="#view">7. 视图规格（布局与交互）</a></div>
+    <div><a href="#card">8. 卡片规范（四种模板）</a></div>
+    <div><a href="#templates">9. 模板清单与统一管理</a></div>
+    <div><a href="#page">10. 列表页与页面交互</a></div>
+    <div><a href="#security">11. 安全要求</a></div>
+    <div><a href="#accept">12. 接入验收清单</a></div>
+    <div><a href="#steps">13. 接入步骤</a></div>
+    <div><a href="#version">14. 版本与变更</a></div>
+    <div><a href="#define">15. 命令定义申请接口</a></div>
+  </div>
+
+  <h2 id="scope">1. 这份规范管什么</h2>
+  <p>一个业务系统接入后，可以做两件事：</p>
+  <table>
+    <tr><th>能力</th><th>说明</th><th>文档</th></tr>
+    <tr><td><b>推送消息</b></td><td>业务系统主动把通知、卡片、文件推给指定员工</td><td><a href="/docs">消息推送接口</a></td></tr>
+    <tr><td><b>响应命令</b></td><td>员工私聊发命令，系统查询数据、执行处理动作</td><td><b>本页</b></td></tr>
+  </table>
+  <p><b>命令包含两类能力：</b></p>
+  <table>
+    <tr><th>能力</th><th>例子</th><th>入口</th></tr>
+    <tr><td><b>查询</b></td><td><code>bug</code> → 我的未关闭 Bug</td><td>命令 → 卡片 → 列表页</td></tr>
+    <tr><td><b>处理</b></td><td><code>bug fix 1234</code> → 标记已修复</td><td>命令直接执行，或确认后执行</td></tr>
+  </table>
+  <div class="warn">
+    处理动作会改变业务数据。<b>读写分离、按 actor 鉴权、幂等、审计、危险动作二次确认</b>
+    是硬要求，见第 6、10 节。
+  </div>
+
+  <h2 id="flow">2. 调用链与分工</h2>
+<pre><code>【查询】
+员工私聊「bug」
+   │
+极简2号适配器 ── 命令词/别名前缀匹配 ── 内部 provider 协议
+   │
+命令服务
+   ├─ 查员工目录：企微 userid → 该员工在你系统里的账号（actor）
+   ├─ 调用你的查询接口：GET /hermes/v1/query
+   ├─ 按「视图规格」渲染卡片
+   └─ 按钮 → 极简2号托管的列表页（短时签名链接）
+
+【处理】
+员工私聊「bug fix 1234」
+   │
+命令服务 ── 低风险：直接调用操作接口 POST /hermes/v1/action
+        └─ 危险动作：先回确认卡 → 点「确认」→ 调用操作接口
+   └─ 结果卡片（状态以你系统返回的 item 为准）</code></pre>
+  <table>
+    <tr><th>谁</th><th>负责</th></tr>
+    <tr><td><b>接入方（你的系统）</b></td><td>查询接口、操作接口、只读/写令牌、命令声明（含动作与视图规格）</td></tr>
+    <tr><td><b>Hermes / 极简2号</b></td><td>身份解析、命令分流、卡片与列表页渲染、确认流程、签名链接、幂等键、<b>按 actor 限流</b>与审计</td></tr>
+  </table>
+  <div class="ok">
+    <b>你不用写前端。</b>卡片和列表页都由极简2号按声明渲染；
+    你只负责数据与动作，以及最终的权限校验。
+  </div>
+
+  <h2 id="identity">3. 身份与权限</h2>
+  <ul>
+    <li><code>actor</code>：发起命令的员工<b>在你系统里的账号</b>（来自员工目录，不是姓名、不是企微 userid）。
+        V1 的 mock connector 直接读本地目录的 <code>accounts.&lt;system&gt;.username</code>；
+        真实 connector 的 <code>map_actor</code> 尚未实现。</li>
+    <li><code>scope</code>：默认 <code>self</code>，表示「只查/只处理 actor 自己的数据」。</li>
+    <li><b>V1 未实现 <code>scope=all</code>：</b>授权名单参数（<code>COMMAND_ALL_SCOPE_USERS</code>）
+        已解析但未接线，平台实际只发 <code>self</code>。接入方按 <code>self</code> 设计即可；
+        不要因为收到 <code>all</code> 就假设平台已做跨人授权。</li>
+    <li>你的系统必须<b>以 actor 为权限主体</b>：查询按它过滤，动作按它校验。不能只信 Hermes。</li>
+  </ul>
+  <div class="warn">
+    <b>绝不信任命令文本里的名字。</b>员工可能输入「把张三的关了」——
+    极简2号不会把这种文本当成身份或授权依据；身份只来自目录里的 actor。
+  </div>
+
+  <h2 id="syntax">4. 命令语法与声明</h2>
+  <p>命令是私聊消息的<b>开头词</b>，不加 <code>/</code> 前缀。命令词、动作词与编号
+     可以连写，空格可有可无：</p>
+<pre><code>bug / 缺陷 / 问题 / 我的问题     查询：我的未关闭 Bug（同义词等价）
+bug 1234 / bug1234 / 问题1234    查看单条
+bug fix 1234 / bug fix1234       处理：标记已修复（低风险，直接执行）
+缺陷关闭1234 / bug close 1234    处理：关闭（危险，先确认）
+bug 列表 / bug列表 / bug all      列表：全部未关闭
+bug new / 问题新建 / bug创建      新建入口</code></pre>
+  <ul>
+    <li><b>命令同义词</b>：声明里的 <code>aliases</code>（如 <code>bug / bugs / 缺陷 / 问题</code>）
+        与命令词完全等价，共享同一套动作与视图。</li>
+    <li><b>动作同义词</b>：<code>actions[].aliases</code>（如 <code>close</code> 配
+        <code>关闭</code>）与 <code>verb</code> 等价；动作词命中时按动作解析，否则按编号解析。</li>
+    <li><b>新建入口</b>：<code>create_aliases</code>（如 <code>new / 新建 / 创建 / 新增</code>）
+        表示「发起新建」，可连写：<code>问题新建</code>。</li>
+    <li><b>空格可有可无，但有英文边界</b>：中文可以全连写（<code>缺陷关闭1234</code>）；
+        英文命令词后紧接字母会被当作更长的单词（<code>buggy</code> 不命中 <code>bug</code>），
+        英文动作建议留空格或使用中文别名。</li>
+    <li><b>不做自然语言理解</b>：识别不了的文本不猜，回帮助卡片；卡片按钮打开
+        <code>/help</code> 页，列出全部命令、同义词、动作与示例。</li>
+    <li><b>帮助不是手写的</b>：卡片、<code>/help</code> 页面与 <code>/help.json</code>
+        都从命令声明实时生成；新增或修改命令后自动同步，不会出现「文档有、系统没有」。</li>
+    <li>动作默认 <code>scope=self</code>；跨人动作需单独授权。</li>
+    <li><b>命令词与别名全局唯一</b>：做 <code>trim + Unicode NFKC + 英文小写</code>
+        归一化后比较；别名不能与其他命令词或别名冲突，注册时冲突直接拒绝。
+        动作词/动作别名、新建词同样各自唯一。</li>
+    <li>支持中文和英文；词本身不能含空白；长度 1–32。</li>
+    <li><b>V1 仅极简2号私聊</b>；群聊和 5号保留扩展维度，不在本期。</li>
+    <li>V1 不支持 <code>key=value</code> 参数；动作接口的 <code>params</code> 先传 <code>{}</code>。</li>
+  </ul>
+
+  <h3>声明字段与平台元数据</h3>
+  <p>命令声明只放业务字段；平台侧的连接、令牌、状态、机器人范围等不要写进声明：</p>
+  <table>
+    <tr><th>类别</th><th>字段</th><th>谁维护</th></tr>
+    <tr><td><b>对外声明</b></td>
+        <td><code>command / aliases / create_aliases / description / topics /
+            default_scope / card / actions（含 verb / aliases） / view</code></td>
+        <td>接入方</td></tr>
+    <tr><td><b>平台元数据</b></td>
+        <td>provider、connector、endpoint、auth_ref、status、version、bots、chat_types、
+            timeout、rate_limit、health</td>
+        <td>Hermes</td></tr>
+  </table>
+  <div class="warn">
+    平台元数据属于内部管理面，不进声明、不通过本页接口传输；
+    接入方只需要保证上面的业务字段完整。
+  </div>
+
+  <h3>命令声明（含动作）</h3>
+  <p>以下是<b>虚构示例</b>（工单系统）：</p>
+<pre><code>{
+  "command": "ticket",
+  "aliases": ["tickets", "工单", "我的工单"],
+  "create_aliases": ["new", "新建", "创建"],
+  "description": "我的工单",
+  "topics": ["ticket"],
+  "default_scope": "self",
+  "card": {
+    "template": "summary-action@1",
+    "title": "🎫 我的工单",
+    "desc": "工单系统 · 未关闭",
+    "summary_template": "共 {total} 条 · 处理中 {summary.处理中} · 新建 {summary.新建}"
+  },
+  "actions": [
+    {"key": "claim", "verb": "claim", "aliases": ["认领"], "label": "认领",
+     "confirm": false, "success_text": "已认领"},
+    {"key": "close", "verb": "close", "aliases": ["关闭", "关掉"], "label": "关闭",
+     "confirm": true, "danger": true, "success_text": "已关闭"}
+  ],
+  "view": {
+    "layout": "table",
+    "columns": [
+      {"key": "id", "label": "编号"},
+      {"key": "title", "label": "标题", "link": true},
+      {"key": "status", "label": "状态", "badge": true},
+      {"key": "extra.priority", "label": "优先级"},
+      {"key": "updated_at", "label": "更新", "format": "relative"}
+    ],
+    "filters": [
+      {"key": "status", "label": "状态", "options": ["新建", "处理中", "重开"]}
+    ],
+    "default_sort": [{"key": "updated_at", "dir": "desc"}],
+    "page_size": 50,
+    "empty_text": "没有未关闭的工单 🎉"
+  }
+}</code></pre>
+
+  <h3>两种执行方式</h3>
+  <table>
+    <tr><th>声明</th><th>适用</th><th>交互</th></tr>
+    <tr><td><code>"confirm": false</code></td><td>可逆、低风险（如标记已修复）</td><td>收到命令 → 直接调操作接口 → 回结果卡</td></tr>
+    <tr><td><code>"confirm": true</code></td><td>不可逆或影响他人（关闭、删除、换负责人）</td><td>先回确认卡 → 点「确认」→ 改成「已受理」状态卡 → 执行 → <b>另发</b>结果卡</td></tr>
+  </table>
+  <div class="danger">
+    <code>danger: true</code> 的动作<b>强制</b>确认，即使声明里写了 <code>confirm: false</code>。
+  </div>
+
+  <h2 id="api">5. 查询接口契约</h2>
+
+  <h3><span class="pill get">GET</span> /hermes/v1/query</h3>
+  <p>路径可按你的系统调整，但语义与参数名必须一致。只读、幂等。</p>
+
+  <h4>请求头</h4>
+  <table>
+    <tr><th>头</th><th>说明</th></tr>
+    <tr><td><code>Authorization: Bearer &lt;read-token&gt;</code></td><td>只读服务令牌，由你方签发并交给我们保管</td></tr>
+    <tr><td><code>X-Request-Id</code></td><td>可选，便于双方对账</td></tr>
+  </table>
+
+  <h4>查询参数</h4>
+  <table>
+    <tr><th>参数</th><th>必填</th><th>说明</th></tr>
+    <tr><td><code>topic</code></td><td>是</td><td>命令主题，例如 <code>ticket</code>、<code>bug</code></td></tr>
+    <tr><td><code>scope</code></td><td>是</td><td><code>self</code> 或 <code>all</code></td></tr>
+    <tr><td><code>actor</code></td><td>是</td><td>请求人在你系统里的账号</td></tr>
+    <tr><td><code>limit</code></td><td>否</td><td>每页条数，默认 50，最大 100</td></tr>
+    <tr><td><code>cursor</code></td><td>否</td><td>上一页返回的游标，空表示第一页</td></tr>
+    <tr><td><code>filters</code></td><td>否</td><td>URL 编码的 JSON 对象，如 <code>{"status":"处理中"}</code></td></tr>
+    <tr><td><code>sort</code></td><td>否</td><td>如 <code>updated_at:desc</code></td></tr>
+  </table>
+
+  <h4>响应</h4>
+<pre><code>{
+  "items": [
+    {
+      "id": "1234",
+      "title": "登录超时",
+      "status": "处理中",
+      "url": "https://your-system.example/items/1234",
+      "updated_at": "2026-11-17T15:20:00+08:00",
+      "extra": { "priority": "高", "project": "示例项目" }
+    }
+  ],
+  "total": 12,
+  "next_cursor": "eyJpZCI6MTIzNH0",
+  "summary": { "处理中": 3, "新建": 5, "重开": 1 },
+  "generated_at": "2026-11-17T16:30:00+08:00"
+}</code></pre>
+
+  <table>
+    <tr><th>字段</th><th>要求</th></tr>
+    <tr><td><code>items[].id</code></td><td>唯一、稳定</td></tr>
+    <tr><td><code>items[].title</code></td><td>一句话标题，建议 ≤ 40 字</td></tr>
+    <tr><td><code>items[].status</code></td><td>展示用状态文本</td></tr>
+    <tr><td><code>items[].url</code></td><td>点开后回到你系统的详情页</td></tr>
+    <tr><td><code>items[].updated_at</code></td><td>ISO 8601，带时区</td></tr>
+    <tr><td><code>items[].extra</code></td><td>命令特有的字段（优先级、项目、分支等）</td></tr>
+    <tr><td><code>total</code></td><td>符合条件的总数（不是本页条数）</td></tr>
+    <tr><td><code>next_cursor</code></td><td>没有下一页时为 <code>null</code></td></tr>
+    <tr><td><code>summary</code></td><td>可选；用于卡片摘要的计数</td></tr>
+  </table>
+
+  <h4>错误与约束</h4>
+<pre><code>HTTP 4xx/5xx
+{"error": {"code": "forbidden", "message": "actor 无权查看该范围"}}</code></pre>
+  <ul>
+    <li><b>超时</b>：5 秒；超时按失败处理，不影响其他命令。</li>
+    <li><b>分页</b>：<code>next_cursor</code> 必须是不透明字符串，不能靠猜。</li>
+    <li><b>只读</b>：查询接口不得产生任何写副作用。</li>
+  </ul>
+
+  <h2 id="action">6. 操作接口契约</h2>
+
+  <h3><span class="pill post">POST</span> /hermes/v1/action</h3>
+  <p>处理动作的唯一入口。只接受命令声明里列出的动作。</p>
+
+  <h4>请求头</h4>
+  <table>
+    <tr><th>头</th><th>说明</th></tr>
+    <tr><td><code>Authorization: Bearer &lt;write-token&gt;</code></td><td>写令牌，与查询令牌<b>分开</b>签发</td></tr>
+    <tr><td><code>Content-Type: application/json</code></td><td>—</td></tr>
+  </table>
+
+  <h4>请求体</h4>
+<pre><code>{
+  "action": "fix",
+  "target_id": "1234",
+  "actor": "zhangsan",
+  "params": {},
+  "request_id": "req-3f9c…",
+  "idempotency_key": "e2b7…"
+}</code></pre>
+
+  <table>
+    <tr><th>字段</th><th>说明</th></tr>
+    <tr><td><code>action</code></td><td>动作键，必须是命令声明里有的</td></tr>
+    <tr><td><code>target_id</code></td><td>被处理对象的 id；V1 一次只有一个</td></tr>
+    <tr><td><code>actor</code></td><td>操作人；系统必须校验其权限</td></tr>
+    <tr><td><code>params</code></td><td>动作参数（如新的负责人、备注）</td></tr>
+    <tr><td><code>idempotency_key</code></td><td>幂等键，必填；同一 key 只执行一次</td></tr>
+  </table>
+
+  <h4>响应</h4>
+<pre><code>{
+  "ok": true,
+  "message": "已标记为已修复",
+  "item": {
+    "id": "1234",
+    "title": "登录超时",
+    "status": "已修复",
+    "assignee": "张三",
+    "url": "https://your-system.example/items/1234"
+  },
+  "updated_at": "2026-11-17T16:40:00+08:00"
+}</code></pre>
+
+  <p>失败：</p>
+<pre><code>{"ok": false, "error": {"code": "forbidden", "message": "无权关闭该工单"}}</code></pre>
+
+  <h4>硬要求</h4>
+  <table>
+    <tr><th>要求</th><th>说明</th></tr>
+    <tr><td><b>按 actor 鉴权</b></td><td>系统必须校验 actor 本人是否有权执行该动作</td></tr>
+    <tr><td><b>幂等</b></td><td>同一 <code>idempotency_key</code> 重复提交，返回同一结果，不重复执行</td></tr>
+    <tr><td><b>返回最新 item</b></td><td>卡片/页面上的新状态只取这里的值，Hermes 不自行推断</td></tr>
+    <tr><td><b>审计</b></td><td>记录 actor、action、target、before/after、request_id</td></tr>
+    <tr><td><b>可撤销标志</b></td><td>字段保留；<b>V1 不渲染撤销按钮</b>，返回 <code>"undoable": true</code> 会被忽略</td></tr>
+    <tr><td><b>无批量</b></td><td>V1 一次一个 target</td></tr>
+  </table>
+
+  <h2 id="view">7. 视图规格（布局与交互）</h2>
+  <p>列表页长什么样、能做什么，由命令自己声明；极简2号按规格渲染，你不用写前端。</p>
+  <div class="warn">
+    <b>V1 实际渲染范围：</b>只实现 <code>layout=table</code> 的列渲染
+    （<code>key / label / link / badge</code>），<b>不支持</b> <code>format</code>、
+    <code>sortable</code>、动态筛选、<code>default_sort</code>、<code>page_size</code>
+    分页、行内动作按钮。下列字段可以继续写在声明里（schema 接受），
+    但平台当前会忽略它们。
+  </div>
+
+  <h3>布局（首版）</h3>
+  <table>
+    <tr><th><code>layout</code></th><th>适合</th></tr>
+    <tr><td><code>table</code></td><td>字段多、需要按列对比（Bug、工单、任务）</td></tr>
+    <tr><td><code>list</code></td><td>字段少、以标题为主（MR、页面、文件）</td></tr>
+  </table>
+
+  <h3>列（columns）</h3>
+  <table>
+    <tr><th>键</th><th>说明</th></tr>
+    <tr><td><code>key</code></td><td>字段路径，支持 <code>extra.priority</code></td></tr>
+    <tr><td><code>label</code></td><td>表头文字</td></tr>
+    <tr><td><code>link</code></td><td>为 true 时，点这一列打开 <code>item.url</code></td></tr>
+    <tr><td><code>badge</code></td><td>为 true 时按状态渲染成标签</td></tr>
+    <tr><td><code>format</code></td><td><code>relative</code>（如「3 小时前」）或 <code>date</code></td></tr>
+    <tr><td><code>sortable</code></td><td>为 true 时表头可点，按该列服务端排序</td></tr>
+  </table>
+
+  <h3>筛选与排序</h3>
+  <ul>
+    <li><code>filters[].options</code>：固定选项；如需从数据动态取，用 <code>"source": "extra.project"</code>。</li>
+    <li>筛选和排序都以 URL 参数形式回到同一个页面，服务端重新取数；<b>不依赖前端脚本</b>。</li>
+    <li>默认排序写在 <code>default_sort</code>，只允许声明里列出的字段。</li>
+  </ul>
+
+  <h3>动作（actions）</h3>
+  <p>第 4 节声明的 <code>actions</code> 会渲染成列表每行的按钮，行为与命令里的动作一致
+     （直接执行或确认后执行）。无权限的动作对 actor <b>不显示</b>。</p>
+
+  <h2 id="card">8. 卡片规范（四种模板）</h2>
+
+  <h3>1. <code>summary-action</code> —— 查询结果</h3>
+<pre><code>┌──────────────────────────────────┐
+│ 极简2号 · 命令              ← 来源 │
+│ 🎫 我的工单                 ← 标题 │
+│ 工单系统 · 未关闭            ← 描述 │
+│ 共 12 条 · 处理中 3 · 新建 5  ← 摘要 │
+│            [ 查看全部 ]      ← 按钮 │
+└──────────────────────────────────┘</code></pre>
+
+  <h3>2. <code>confirm-action</code> —— 危险动作确认</h3>
+<pre><code>┌──────────────────────────────────┐
+│ 确认关闭 #1234？                    │
+│ 登录超时 · 当前「处理中」             │
+│ 关闭后不可直接恢复。                  │
+│      [ 确认关闭 ]  [ 取消 ]          │
+└──────────────────────────────────┘</code></pre>
+  <div class="warn">
+    确认按钮带 <code>key</code>，点击产生回调；<b>4 秒内必须回帧</b>
+    （适配器 <code>CARD_UPDATE_ACK_TIMEOUT=4.0</code>），否则企微丢弃事件。
+    平台每次点击<b>只改一次卡</b>：V1 统一先改成「已受理 / 处理中」状态卡，
+    动作完成后<b>另发一张结果卡</b>；不在同一张卡上二次改结果。
+    「取消」只改状态卡，不调用你的系统。
+  </div>
+
+  <h3>3. <code>result</code> —— 处理结果</h3>
+<pre><code>┌──────────────────────────────────┐
+│ ✅ 已标记为已修复                    │
+│ #1234 登录超时 · 处理中 → 已修复      │
+│      [ 查看详情 ]  [ 撤销 ]          │
+└──────────────────────────────────┘</code></pre>
+  <p>状态文案<b>以操作接口返回的 item 为准</b>。
+     <b>V1 没有「撤销」按钮</b>：即便系统返回 <code>undoable: true</code> 也不会渲染。</p>
+
+  <h3>4. <code>command-status</code> —— 状态</h3>
+<pre><code>┌──────────────────────────────────┐
+│ 极简2号 · 命令              ← 来源 │
+│ ⏳ 已受理                   ← 标题 │
+│ #1234 登录超时              ← 描述 │
+│ 正在处理，结果稍后送达        ← 摘要 │
+└──────────────────────────────────┘</code></pre>
+  <p>无按钮的 <code>text_notice</code>，用于「已受理 / 处理中 / 已取消 / 已过期 /
+     服务不可用」。点击确认后先换成这张卡；真实结果用 <code>result</code> 另发新卡。</p>
+
+  <h4>字段上限</h4>
+  <table>
+    <tr><th>字段</th><th>上限</th></tr>
+    <tr><td>标题</td><td>27 字（超出截断）</td></tr>
+    <tr><td>描述</td><td>30 字（硬上限）</td></tr>
+    <tr><td>摘要</td><td>144 字</td></tr>
+    <tr><td>按钮文字</td><td>10 字</td></tr>
+  </table>
+  <p><b>空结果</b>：摘要写「没有未关闭的工单 🎉」，使用无按钮状态卡；
+     不要给 <code>result</code> 模板塞空按钮。</p>
+
+  <h2 id="templates">9. 模板清单与统一管理</h2>
+  <p>卡片模板是<b>平台资产</b>，只在一处定义、统一版本、统一校验；
+     接入方和命令都只能<b>引用</b>，不能各自复制或直接输出企微卡片 JSON。</p>
+
+  <h3>单一来源</h3>
+<pre><code>~/Hermes/card-templates/
+  registry.json                  # 唯一索引
+  templates/summary-action.json  # 查询结果
+  templates/confirm-action.json  # 危险动作确认
+  templates/result.json          # 处理结果
+  templates/command-status.json  # 处理中 / 取消 / 过期 / 不可用
+  loader.py                      # 加载、校验、版本登记</code></pre>
+  <p>每个模板包含：<code>id</code>、<code>version</code>、槽位、字段上限、按钮规则、样例。
+     模板 ID 统一使用连字符；历史文档里的 <code>summary_action</code> 只作为来源记录，
+     不是引用 ID。</p>
+
+  <h3>命令只能引用</h3>
+<pre><code>{"card": {
+  "template": "summary-action@1",
+  "title": "🎫 我的工单",
+  "desc": "工单系统 · 未关闭",
+  "summary_template": "共 {total} 条 · 处理中 {summary.处理中}"
+}}</code></pre>
+  <ul>
+    <li>渲染、截断、按钮数量校验全部由模板统一处理。</li>
+    <li>命令声明锁主版本（<code>@1</code>）；破坏性变更升 <code>@2</code>，旧版本保留过渡期。</li>
+    <li>需要新交互形态时，<b>新增注册模板</b>，不允许在命令里内联卡片。</li>
+  </ul>
+
+  <h3>模板清单（v1）</h3>
+  <table>
+    <tr><th>模板</th><th>版本</th><th>适用</th><th>按钮</th></tr>
+    <tr><td><code>summary-action</code></td><td>1</td><td>查询结果摘要</td><td>1 个 URL 按钮</td></tr>
+    <tr><td><code>confirm-action</code></td><td>1</td><td>危险动作确认</td><td>确认（动作键）+ 取消</td></tr>
+    <tr><td><code>result</code></td><td>1</td><td>处理结果</td><td>查看详情（URL）+ 撤销（可选）</td></tr>
+    <tr><td><code>command-status</code></td><td>1</td><td>已受理 / 处理中 / 取消 / 过期 / 不可用</td><td>无按钮（text_notice）</td></tr>
+  </table>
+
+  <h3>校验与预览</h3>
+  <ul>
+    <li>加载时校验模板结构；渲染时强制字段上限（27 / 30 / 144 / 10）。</li>
+    <li>提供预览页：<code>http://127.0.0.1:17898/docs/templates</code>
+        （仅管理面、仅本机；17897 服务面 404），展示每种模板的真实渲染样例。</li>
+    <li>模板变更必须更新预览并回归所有引用它的命令。</li>
+  </ul>
+
+  <h3>治理规则</h3>
+  <table>
+    <tr><th>规则</th><th>说明</th></tr>
+    <tr><td>新增模板</td><td>必须进注册表 + 有预览样例 + 单测，不允许命令内联</td></tr>
+    <tr><td>修改模板</td><td>影响所有使用方，需回归预览与单测</td></tr>
+    <tr><td>命令新增</td><td>只能从清单选择模板，不能自带渲染代码</td></tr>
+    <tr><td>兼容</td><td>旧版本保留过渡期，命令逐步迁移</td></tr>
+  </table>
+
+  <h2 id="page">10. 列表页与页面交互</h2>
+  <h3>列表页</h3>
+  <ul>
+    <li>页面由<b>极简2号托管</b>，地址带<b>短时签名令牌</b>（10 分钟有效，绑定人、命令与筛选条件）。</li>
+    <li>只读渲染、服务端生成、无 JavaScript、移动端适配；打开应当很快。</li>
+    <li>每行点标题跳回你系统的 <code>item.url</code>（<code>link: true</code> 的列）。</li>
+    <li><b>V1 不支持</b>页面上的筛选控件、排序、分页与行内动作按钮；
+        当前只渲染表格列。数据仍按签名里的筛选条件取一次。</li>
+  </ul>
+
+  <h3>行内动作（<b>设计，V1 未实现</b>）</h3>
+<pre><code>每行：[ 认领 ] [ 关闭 ]     ← 由命令的 actions 决定
+点「关闭」→ 确认页 → 执行 → 结果页 → 返回列表（数据已刷新）</code></pre>
+  <ul>
+    <li>危险动作必须经过<b>确认页</b>，写清：做什么、影响哪条、是否可撤销。</li>
+    <li>结果页显示成功/失败、系统返回的 message、操作后的状态。</li>
+    <li>操作完成后回到列表，并显示该条<b>最新状态</b>（以系统返回的 item 为准）。</li>
+    <li>无权限的动作不显示；系统返回 403 时页面显示「无权操作」。</li>
+  </ul>
+
+  <h2 id="security">11. 安全要求</h2>
+  <ul>
+    <li><b>读写令牌分离</b>：查询用只读令牌，动作用写令牌；不共用、可轮换。</li>
+    <li><b>动作白名单</b>：只允许命令声明里列出的 action，未声明的一律拒绝。</li>
+    <li><b>按 actor 鉴权</b>：系统必须校验操作人权限，不能只信 Hermes。</li>
+    <li><b>危险动作强制确认</b>：<code>danger: true</code> 不接受直接执行。</li>
+    <li><b>幂等</b>：<code>idempotency_key</code> 必填；重复提交不重复执行。</li>
+    <li><b>审计</b>：双方保留 <code>request_id</code>，记录 actor、action、target、before/after。</li>
+    <li><b>无批量</b>：V1 一次只处理一个对象。</li>
+    <li><b>网络</b>：接口仅在内网/VPN 内可达；不要暴露到公网。</li>
+  </ul>
+
+  <h2 id="accept">12. 接入验收清单</h2>
+  <table>
+    <tr><th>项</th><th>标准</th></tr>
+    <tr><td>查询响应时间</td><td>正常数据量下 5 秒内返回</td></tr>
+    <tr><td>身份隔离</td><td>用 A 的 actor 查不到 B 的数据</td></tr>
+    <tr><td>分页</td><td>首页、下一页、最后一页都正确，游标不可猜</td></tr>
+    <tr><td>查询无副作用</td><td>调用前后数据无任何变化</td></tr>
+    <tr><td>动作鉴权</td><td>无权限的 actor 执行动作 → 403，界面显示「无权操作」</td></tr>
+    <tr><td>幂等</td><td>同一 <code>idempotency_key</code> 重复提交 → 只执行一次</td></tr>
+    <tr><td>危险动作确认</td><td>必须经过确认卡/确认页，取消时不产生任何写入</td></tr>
+    <tr><td>结果一致性</td><td>卡片/页面状态与操作接口返回的 item 一致</td></tr>
+    <tr><td>审计可对账</td><td>按 <code>request_id</code> 能查到双方的记录</td></tr>
+    <tr><td>错误可读</td><td>4xx/5xx 带 <code>error.code</code> 与中文说明</td></tr>
+    <tr><td>字段齐全</td><td>id/title/status/url/updated_at 全部存在且格式正确</td></tr>
+    <tr><td>空结果</td><td>返回空 items，而不是报错</td></tr>
+  </table>
+
+  <h2 id="steps">13. 接入步骤</h2>
+  <ol>
+    <li><b>你方</b>：提供查询接口（必需）、操作接口（如需要处理）、只读/写令牌、命令声明（含动作与视图规格）。</li>
+    <li><b>Hermes</b>：登记命令与连接器，联调一次。</li>
+    <li><b>联调</b>：用一名真实员工私聊命令，核对查询、动作、确认、权限与幂等。</li>
+    <li><b>上线</b>：命令词发布后，<b>灰度名单</b>内的人可用
+        （<code>COMMAND_ALLOWED_USERS</code>；为空时才是所有在册员工）。</li>
+  </ol>
+
+  <h2 id="version">14. 版本与变更</h2>
+  <ul>
+    <li>当前版本：<code>v1.3</code>（2026-12-01）。</li>
+    <li><b>v1.3 变更</b>：新增第 15 节「命令定义申请接口」——系统可经 17897 提交、
+        查询、修改、撤回命令定义申请，审核发布在管理控制台完成；明确
+        <code>base_hash</code> 并发校验、归属规则、状态机与错误码。</li>
+    <li><b>v1.2 变更</b>：明确命令平台尚未部署；确认点击先改「已受理」状态卡、
+        结果另发新卡；标注 V1 未实现项（<code>scope=all</code>、动态筛选/排序/分页、
+        行内动作、撤销、<code>map_actor</code>、<code>format</code>）；灰度以
+        <code>COMMAND_ALLOWED_USERS</code> 为准；点击回帧窗口改为 4 秒。</li>
+    <li><b>v1.1 变更</b>：模板 ID 统一连字符；单一来源改为
+        <code>~/Hermes/card-templates/</code>；卡片摘要字段统一为
+        <code>summary_template</code>；新增 <code>command-status</code> 状态卡；
+        明确一次点击只改一次卡、V1 先「已受理」再另发结果卡；
+        命令词/别名支持中英文并全局唯一；V1 仅极简2号私聊。</li>
+    <li>破坏性变更升 <code>v2</code>，旧版本至少保留一个过渡期。</li>
+    <li>新增可选字段不视为破坏性变更；接入方应忽略不认识的字段。</li>
+  </ul>
+
+  <h2 id="define">15. 命令定义申请接口</h2>
+  <p>系统可经 <b>17897 服务面</b>提交、查询、修改、撤回命令定义申请；审核与发布在
+     Hermes 管理控制台「命令能力」页完成。申请通过后才会写入
+     <code>~/Hermes/command-service/commands/</code> 并热加载。</p>
+  <div class="card">
+    <b>鉴权</b>：本节所有接口都要求<b>系统级 token</b>（<code>hns_…</code>）。
+    共享 legacy token 无法归因，调用会返回
+    <code>403 system_token_required</code>。
+  </div>
+
+  <h3>15.1 接口清单</h3>
+  <table>
+    <tr><th>方法</th><th>路径</th><th>作用</th></tr>
+    <tr><td><code>GET</code></td><td><code>/v1/commands</code></td>
+        <td>当前已生效命令（含声明、别名、负责人、<code>base_hash</code>）</td></tr>
+    <tr><td><code>POST</code></td><td><code>/v1/commands/definitions</code></td>
+        <td>提交申请（新建或修改），成功 <code>202</code></td></tr>
+    <tr><td><code>GET</code></td><td><code>/v1/commands/definitions</code></td>
+        <td>查询本系统提交的申请；支持 <code>status</code>、<code>command</code>、
+            <code>updated_since</code>、<code>limit</code>、<code>offset</code></td></tr>
+    <tr><td><code>GET</code></td><td><code>/v1/commands/definitions/{id}</code></td>
+        <td>单条申请详情（含版本历史、事件时间线、基线是否过期）</td></tr>
+    <tr><td><code>PUT</code></td><td><code>/v1/commands/definitions/{id}</code></td>
+        <td>修改本系统 <code>pending</code> / <code>needs_changes</code> 的申请</td></tr>
+    <tr><td><code>POST</code></td><td><code>/v1/commands/definitions/{id}/withdraw</code></td>
+        <td>撤回申请</td></tr>
+  </table>
+
+  <h3>15.2 提交申请</h3>
+  <pre>{
+  "mode": "create",              // create = 新命令；update = 修改已有命令
+  "declaration": {               // 与第 4 节命令声明同一契约
+    "command": "incident",
+    "aliases": ["故障"],
+    "description": "故障单",
+    "card": {"template": "summary-action@1", "title": "故障单"}
+  },
+  "base_hash": "…",              // update 必填：GET /v1/commands 返回的当前值
+  "note": "首次接入",             // 可选
+  "idempotency_key": "incident-1" // 可选；重放返回同一申请
+}
+</pre>
+  <ul>
+    <li><code>create</code>：命令名不能与现有命令或其它进行中的申请冲突。</li>
+    <li><code>update</code>：<code>declaration.command</code> 必须与目标一致，
+        <b>不允许改命令名</b>；<code>base_hash</code> 过期返回
+        <code>409 stale_base</code>，需先重新 <code>GET /v1/commands</code>。</li>
+    <li>也可用请求头 <code>Idempotency-Key</code> 代替 body 里的键。</li>
+  </ul>
+
+  <h3>15.3 状态机</h3>
+  <table>
+    <tr><th>状态</th><th>含义</th><th>谁能做什么</th></tr>
+    <tr><td><code>pending</code></td><td>待审核</td><td>提交方/审核方可编辑；审核方可通过、驳回、要求修改</td></tr>
+    <tr><td><code>needs_changes</code></td><td>审核方要求修改</td><td>提交方修改后自动回到 <code>pending</code></td></tr>
+    <tr><td><code>publishing</code></td><td>正在发布（瞬时）</td><td>不可操作</td></tr>
+    <tr><td><code>approved</code></td><td>已发布生效</td><td>—</td></tr>
+    <tr><td><code>publish_failed</code></td><td>写文件/热加载失败，已自动回滚</td><td>审核方重试发布或驳回</td></tr>
+    <tr><td><code>rejected</code> / <code>withdrawn</code></td><td>已驳回 / 已撤回</td><td>—</td></tr>
+  </table>
+
+  <h3>15.4 编辑范围</h3>
+  <p>「编辑卡片」只改命令声明里的 <code>card</code> 块（<code>template</code>、
+     <code>title</code>、<code>desc</code>、<code>summary_template</code>）。
+     共享卡片模板（<code>~/Hermes/card-templates/</code>）不在本接口范围内，
+     仍需在管理控制台「卡片模板」页维护。</p>
+
+  <h3>15.5 归属与审核</h3>
+  <ul>
+    <li>新建命令默认归提交系统所有；只有所有方或平台管理员能提交修改。</li>
+    <li>管理员可在控制台查看全部申请、编辑、通过、驳回、要求修改、重试发布、
+        调整负责人（<code>/admin/api/commands/{command}/owner</code>）。</li>
+    <li>每次提交/编辑/审核都会记录事件与版本快照，可在详情里追溯。</li>
+    <li>发布采用原子写入 + <code>commands/.history/</code> 备份；失败自动回滚并标记
+        <code>publish_failed</code>。</li>
+  </ul>
+
+  <h3>15.6 错误码</h3>
+  <table>
+    <tr><th>HTTP</th><th>error.code</th><th>说明</th></tr>
+    <tr><td>400</td><td><code>invalid_declaration</code> / <code>bad_request</code></td><td>声明或参数不合法</td></tr>
+    <tr><td>401</td><td><code>unauthorized</code></td><td>token 无效或已吊销</td></tr>
+    <tr><td>403</td><td><code>system_token_required</code> / <code>not_owner</code> / <code>forbidden</code></td><td>需要系统 token，或不是该命令的所有方</td></tr>
+    <tr><td>404</td><td><code>application_not_found</code></td><td>申请不存在（或不属于本系统）</td></tr>
+    <tr><td>409</td><td><code>command_exists</code> / <code>stale_base</code> / <code>revision_conflict</code> / <code>invalid_state</code> / <code>application_in_progress</code></td><td>冲突或状态不允许</td></tr>
+    <tr><td>429</td><td><code>rate_limited</code></td><td>提交过于频繁（每小时 10 次、每天 50 次）</td></tr>
+    <tr><td>502</td><td><code>publish_failed</code></td><td>发布失败，已回滚，可重试</td></tr>
+    <tr><td>503</td><td><code>provider_disabled</code></td><td>命令服务未就绪</td></tr>
+  </table>
+
+  <div class="card" style="margin-top:36px">
+    <b>相关文档</b>：
+    <a href="/docs">消息推送接口</a> ·
+    <a href="http://127.0.0.1:17898/docs/templates">模板预览（17898，仅本机）</a> ·
+    <a href="http://127.0.0.1:17898/">管理控制台（17898，仅本机）</a>
+  </div>
+</div>
+</body>
+</html>

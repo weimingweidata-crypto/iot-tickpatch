@@ -1,0 +1,23 @@
+# 本地虚拟环境与缓存（镜像内重新安装依赖）
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# 运行期 SQLite 数据文件严禁打入镜像，部署时通过卷挂载 /app/data
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# 测试与本地 SQL 不进入镜像
+tests/
+sql/
+
+# 凭据由 docker-compose 的 env_file 注入，禁止打入镜像
+.env
+.env.*
+*.pem
+*.key

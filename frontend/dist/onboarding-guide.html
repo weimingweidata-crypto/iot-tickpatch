@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+  <title>极简管理系统 · 新手操作指导手册</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-soft: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --primary: #4f46e5;
+      --primary-light: #eef2ff;
+      --emerald: #059669;
+      --emerald-light: #ecfdf5;
+      --amber: #d97706;
+      --amber-light: #fffbeb;
+      --rose: #e11d48;
+      --rose-light: #fff1f2;
+      --radius: 16px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 8px 24px -10px rgba(79, 70, 229, 0.12);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Inter", sans-serif;
+      background:
+        radial-gradient(circle at 10% 4%, rgba(99, 102, 241, 0.08), transparent 36%),
+        radial-gradient(circle at 90% 10%, rgba(16, 185, 129, 0.06), transparent 32%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      padding: 24px 20px 64px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 100%;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 230px minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .toc {
+      position: sticky;
+      top: 20px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 14px;
+      box-shadow: var(--shadow);
+    }
+    .toc-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      padding: 0 10px 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .toc a {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 7px 10px;
+      border-radius: 10px;
+      transition: all 0.16s ease;
+    }
+    .toc a:hover, .toc a.active {
+      background: var(--primary-light);
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .toc-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--primary);
+      background: #e0e7ff;
+      padding: 1px 6px;
+      border-radius: 6px;
+    }
+
+    .main {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      min-width: 0;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, #4f46e5 0%, #6366f1 55%, #7c3aed 100%);
+      color: #ffffff;
+      border-radius: 20px;
+      padding: 28px 32px;
+      box-shadow: 0 14px 34px -12px rgba(79, 70, 229, 0.45);
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::after {
+      content: "";
+      position: absolute;
+      right: -40px;
+      top: -40px;
+      width: 220px;
+      height: 220px;
+      background: radial-gradient(circle, rgba(255,255,255,0.18), transparent 70%);
+      pointer-events: none;
+    }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+    .hero h1 {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+    .hero p {
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.9);
+      max-width: 720px;
+    }
+    .hero-stats {
+      margin-top: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .hero-pill {
+      background: rgba(15, 23, 42, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 26px;
+      box-shadow: var(--shadow);
+      scroll-margin-top: 20px;
+    }
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--surface-soft);
+    }
+    .section-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-light);
+      padding: 3px 9px;
+      border-radius: 8px;
+    }
+    .section-header h2 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    p.lead {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      margin-bottom: 14px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .mini-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .mini-box h3 {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .mini-box p, .mini-box li {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+    .mini-box ul {
+      padding-left: 18px;
+      margin-top: 4px;
+    }
+
+    .steps {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 8px;
+    }
+    .step {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .step-badge {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .step-body h4 {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .step-body p {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 16px;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 14px;
+      margin: 12px 0 14px;
+    }
+    .node {
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .node-open { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+    .node-prog { background: #dbeafe; color: #1d4ed8; border: 1px solid #93c5fd; }
+    .node-res  { background: #d1fae5; color: #047857; border: 1px solid #6ee7b7; }
+    .node-cls  { background: #e2e8f0; color: #475569; border: 1px solid #cbd5e1; }
+    .arrow { color: #94a3b8; font-weight: 700; font-size: 14px; }
+
+    .callout {
+      border-radius: 12px;
+      padding: 12px 15px;
+      font-size: 13px;
+      margin-top: 12px;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .callout-info { background: var(--primary-light); border: 1px solid #c7d2fe; color: #312e81; }
+    .callout-ok   { background: var(--emerald-light); border: 1px solid #a7f3d0; color: #065f46; }
+    .callout-warn { background: var(--amber-light); border: 1px solid #fde68a; color: #92400e; }
+    .callout-rose { background: var(--rose-light); border: 1px solid #fecdd3; color: #9f1239; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 8px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: #f8fafc;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    td { color: var(--text-secondary); }
+    kbd {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-bottom-width: 2px;
+      border-radius: 6px;
+      padding: 2px 7px;
+      color: var(--text);
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      background: #f1f5f9;
+      color: #4338ca;
+      padding: 1px 6px;
+      border-radius: 5px;
+    }
+
+    details {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      background: #f8fafc;
+      margin-bottom: 10px;
+    }
+    summary {
+      cursor: pointer;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    summary::after {
+      content: "+";
+      font-size: 16px;
+      color: var(--primary);
+      font-weight: 700;
+    }
+    details[open] summary::after { content: "−"; }
+    details p {
+      margin-top: 8px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .community {
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      gap: 26px;
+      align-items: center;
+    }
+    .qr-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+    .qr-card img {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      display: block;
+      border-radius: 10px;
+    }
+    .qr-card span {
+      display: block;
+      margin-top: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .community-slogan {
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: var(--text);
+      margin-bottom: 10px;
+    }
+    .community-slogan em {
+      font-style: normal;
+      background: linear-gradient(90deg, #4f46e5, #7c3aed);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .community-desc {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    @media (max-width: 860px) {
+      .container { grid-template-columns: 1fr; }
+      .toc { position: static; }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .community { grid-template-columns: 1fr; }
+      .qr-card { max-width: 260px; margin: 0 auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <aside class="toc">
+      <div class="toc-title">新手指南目录</div>
+      <a href="#overview"><span class="toc-num">01</span>账号登录与权限隔离</a>
+      <a href="#create"><span class="toc-num">02</span>新建与编辑工单</a>
+      <a href="#workflow"><span class="toc-num">03</span>状态流转、驳回与编排</a>
+      <a href="#views"><span class="toc-num">04</span>甘特图、看板与审计</a>
+      <a href="#admin"><span class="toc-num">05</span>项目管理与管理员配置</a>
+      <a href="#ai-assistant"><span class="toc-num">06</span>内置 AI 协同助手</a>
+      <a href="#agent"><span class="toc-num">07</span>企微机器人与 MCP</a>
+      <a href="#community"><span class="toc-num">08</span>AI 技术交流</a>
+      <a href="#faq"><span class="toc-num">09</span>快捷键与常见问题 FAQ</a>
+    </aside>
+
+    <main class="main">
+      <section class="hero">
+        <div class="hero-badge">极简管理系统 · 轻松极简工单协同工作台</div>
+        <h1>新手操作指导手册</h1>
+        <p>
+          欢迎使用极简管理系统！本手册已按当前最新业务逻辑同步，覆盖员工登录与数据隔离、主键编号 <code>#ID</code> 体系、项目主负责人权限移交、3 层父子工单拆解、项目/工单类型双模式编排、<strong>内置 AI 协同助手（个人多模型 API Key、文件问答、联网搜索、引用溯源、快捷指令与长期记忆）</strong>、企微「极简2号」公共项目兜底建单与精准节点通知，以及 Claude Code MCP 接入全流程。
+        </p>
+        <div class="hero-stats">
+          <span class="hero-pill">员工账号登录 · 30 天持久化免密</span>
+          <span class="hero-pill">内置 AI 助手 · 全员自配多模型 API Key</span>
+          <span class="hero-pill">企微极简2号 · 公共项目兜底建单</span>
+          <span class="hero-pill">Claude Code MCP OAuth 2.1</span>
+        </div>
+      </section>
+
+      <!-- 01 -->
+      <section class="card" id="overview">
+        <div class="section-header">
+          <span class="section-tag">01</span>
+          <h2>账号登录、个人中心与数据隔离</h2>
+        </div>
+        <p class="lead">
+          系统采用真实员工账号体系并默认通过局域网 IP 访问。登录支持输入<strong>登录名（如 <code>weimingwei</code>）、工号、企微账号或姓名</strong>，首次登录后建议在左下角修改个人密码，登录态通过内嵌持久化 KV 缓存保持 <strong>30 天有效</strong>（默认支持本地 SQLite 零依赖部署，亦可无缝切换 PostgreSQL）。
+        </p>
+        <div class="grid-3">
+          <div class="mini-box">
+            <h3>个人信息与待闭环统计</h3>
+            <p>点击左下角个人卡片可打开「个人信息与权限」弹窗，实时查看<strong>名下待闭环工单（含待处理/处理中明细，点击直达列表）</strong>、所属项目，并支持<strong>修改密码</strong>与<strong>退出登录</strong>。</p>
+          </div>
+          <div class="mini-box">
+            <h3>按人数据隔离</h3>
+            <p>工单列表、项目管理、甘特图、统计看板与操作记录均按登录人严格隔离：普通员工仅可见与自己相关的项目、以及本人报告或经办的工单。</p>
+          </div>
+          <div class="mini-box">
+            <h3>企微卡片免登直达</h3>
+            <p>点击企业微信「极简2号」推送卡片中的「查看详情」，链接已自带本人免登 Token，打开浏览器自动登录并直达对应工单详情页，无需重复输入密码。</p>
+          </div>
+        </div>
+        <div class="callout callout-info">
+          <strong>三级权限体系说明：</strong>
+          <div>
+            <strong>普通登录成员</strong>：所有人均可新建项目；可新建工单、认领无主工单、推进/驳回本人经办或所在节点的工单、拆解原子子单；均可在「AI 助手」右上角自主配置个人模型 API Key 与长期记忆；<br />
+            <strong>项目主负责人（星标 ★）</strong>：在项目中设为星标主负责人后，自动拥有该项目的编辑、流程编排与项目内工单全量指派/流转权限；<br />
+            <strong>超级管理员（<code>admin</code>）</strong>：拥有全平台全局视野，左侧<strong>「配置管理」菜单（人员管理 / 标签管理 / 状态管理）仅 <code>admin</code> 账号可见</strong>，并可在「AI 配置 → 全局系统设置」中管理 AI 工具权限档位与知识库索引。
+          </div>
+        </div>
+      </section>
+
+      <!-- 02 -->
+      <section class="card" id="create">
+        <div class="section-header">
+          <span class="section-tag">02</span>
+          <h2>新建与编辑工单全流程</h2>
+        </div>
+        <div class="steps">
+          <div class="step">
+            <div class="step-badge">1</div>
+            <div class="step-body">
+              <h4>打开新建抽屉</h4>
+              <p>点击顶部右上角<strong>「+ 新增工单」</strong>按钮即可打开新建工单抽屉。</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-badge">2</div>
+            <div class="step-body">
+              <h4>填写标题、描述与图片附件</h4>
+              <p>
+                左侧填写<strong>工单标题（必填）</strong>；点击问题描述右上角<strong>「+ 一键填充专业模板」</strong>可按工单类型（缺陷/需求/任务/优化建议）生成结构化模板。
+                图片附件最多支持 5 张，直传火山云 TOS 对象存储；详情抽屉采用渐进式加载，先展缩略图、点击按需放大高清原图。
+              </p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-badge">3</div>
+            <div class="step-body">
+              <h4>配置右侧属性、项目树与截止日期</h4>
+              <p>
+                选择<strong>所属项目</strong>（支持多级子项目树与多选，展示主键编号 <code>#1</code> 等并自动带出当前版本号）、可选关联<strong>父工单</strong>（最多支持 3 层父子拆解）、工单类型、优先级（P0~P3）与起止时间。其中<strong>截止日期为必填项</strong>。
+              </p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-badge">4</div>
+            <div class="step-body">
+              <h4>开启通知并提交</h4>
+              <p>
+                右侧底部默认开启<strong>「是否发送消息通知」</strong>，提交新建或编辑保存时，系统会严格向<strong>下一状态节点配置人员</strong>（未配置节点人员时回退至当前经办人）推送企业微信任务卡片（含本人免登直达链接）。点击「创建并生成编号」或「保存修改」后，系统分配主键编号 <code>#ID</code> 并自动关闭抽屉。
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 03 -->
+      <section class="card" id="workflow">
+        <div class="section-header">
+          <span class="section-tag">03</span>
+          <h2>状态流转、驳回与双模式编排</h2>
+        </div>
+        <p class="lead">
+          工单支持在<strong>「项目状态编排」</strong>与<strong>「工单类型编排」</strong>两种模式之间切换（编辑抽屉中的「状态编排类别」开关：开启走所属项目编排，关闭走全局工单类型编排），并支持正向推进、一键驳回与自定义流转。
+        </p>
+        <div class="flow">
+          <span class="node node-open">待处理 OPEN</span>
+          <span class="arrow">→</span>
+          <span class="node node-prog">处理中 IN_PROGRESS</span>
+          <span class="arrow">→</span>
+          <span class="node node-res">已解决 RESOLVED（必填解决说明）</span>
+          <span class="arrow">→</span>
+          <span class="node node-cls">已关闭 CLOSED</span>
+        </div>
+        <div class="grid-2">
+          <div class="mini-box">
+            <h3>正向流转与一键保存</h3>
+            <ul>
+              <li>状态卡片自动提示当前节点与下一节点配置人员。</li>
+              <li>点击<strong>「开始处理」</strong>、<strong>「标记为已解决」</strong>（必填解决说明）或<strong>「验证通过 → 关闭工单」</strong>，自动保存修改、执行流转、向下一节点全员推送企微卡片并刷新列表。</li>
+            </ul>
+          </div>
+          <div class="mini-box">
+            <h3>驳回至上一节点</h3>
+            <ul>
+              <li>当工单不处于首个节点时，可点击<strong>「↩ 驳回至上一节点」</strong>并填写驳回原因。</li>
+              <li>系统自动退回上一状态、切换经办人为上一节点人员并发送企微提醒。</li>
+            </ul>
+          </div>
+          <div class="mini-box">
+            <h3>自定义流转与批量分发</h3>
+            <ul>
+              <li>需要跨节点或临时换人时，点<strong>「⚙ 自定义流转」</strong>选择目标状态与处理人；若显式指定了处理人，通知将优先发给指定人员。</li>
+              <li>在工单列表勾选多条工单，可通过底部悬浮栏一键「批量分发」经办人。</li>
+            </ul>
+          </div>
+          <div class="mini-box">
+            <h3>主键编号直达链接与滚动时间轴</h3>
+            <ul>
+              <li>工单与项目统一展示数据库自增主键编号（如 <code>#14</code>、<code>#1</code>），打开详情时地址栏自动同步为 <code>/issues/14</code> 或 <code>/projects/1</code>，同时向后兼容历史链接 <code>/issues/APP-109</code> 与 <code>/projects/APP</code>。</li>
+              <li>工单详情中的<strong>「变更历史 (issue_event)」</strong>采用固定高度独立滚动条展示，事件再多也不会拉长整个抽屉。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="callout callout-warn">
+          <strong>父子工单关单保护：</strong>
+          <div>父工单下若仍存在未关闭的子工单，系统会自动拦截父单流转为「已解决 / 已关闭」，需先闭环所有子工单。</div>
+        </div>
+      </section>
+
+      <!-- 04 -->
+      <section class="card" id="views">
+        <div class="section-header">
+          <span class="section-tag">04</span>
+          <h2>甘特图、统计看板与操作记录</h2>
+        </div>
+        <div class="grid-3">
+          <div class="mini-box">
+            <h3>甘特图排期</h3>
+            <p>按父子树形或经办人维度查看工单起止时间条，逾期未闭环工单自动高亮提醒，点击条块直接打开工单详情。</p>
+          </div>
+          <div class="mini-box">
+            <h3>统计看板下钻</h3>
+            <p>汇总本人可见范围内的总工单、未闭环、逾期数、10 日趋势与成员负载（自动隐藏 0 工单成员与 0 计数标签）；点击任意柱状图或数字可直接下钻至筛选后的工单列表。</p>
+          </div>
+          <div class="mini-box">
+            <h3>操作记录审计</h3>
+            <p>记录工单、项目、标签与配置的新增/更新/删除日志，支持按关键词、模块、操作类型与操作人筛选，点击工单编号可直达详情。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 05 -->
+      <section class="card" id="admin">
+        <div class="section-header">
+          <span class="section-tag">05</span>
+          <h2>项目管理与超级管理员配置</h2>
+        </div>
+        <div class="grid-2">
+          <div class="mini-box">
+            <h3>项目管理（所有登录人可新建）</h3>
+            <ul>
+              <li>任意登录成员均可新建项目，项目卡片统一展示主键编号（如 <code>#1</code>）并支持按 <code>#ID</code> / 代码 / 名称检索；支持设置<strong>上级项目</strong>构成多级子项目树，配置版本号、标签与关联成员。</li>
+              <li>系统默认内置<strong>「公共项目（待分派）」（代码 <code>PUB</code>）</strong>，作为未关联业务项目员工在极简2号的兜底建单入口，管理员可定期将公共项目工单分派至对应业务项目。</li>
+              <li>在关联成员列表中点击人员右侧的<strong>星标 ★</strong>可设为「项目主负责人」（未设置时默认由创建人担任）；变更主负责人后，该项目及关联工单的管理权限会同步移交给新的主负责人。</li>
+              <li>右侧可自由增删、重命名状态节点，并为各节点绑定默认处理人。</li>
+            </ul>
+          </div>
+          <div class="mini-box">
+            <h3>配置管理（仅 <code>admin</code> 超级管理员可见）</h3>
+            <ul>
+              <li><strong>人员管理：</strong>支持一键从外部组织目录同步在职员工与部门树，支持维护成员角色、标签与 <strong>MCP 访问开关</strong>。</li>
+              <li><strong>标签管理：</strong>按分组维护全局标签，供项目与成员档案共用。</li>
+              <li><strong>状态管理：</strong>按工单类型（缺陷/需求/任务/优化建议及自定义类型）维护全局默认状态节点编排。</li>
+              <li><strong>AI 全局系统设置：</strong>在「AI 助手 → 右上角 AI 配置 → 全局系统设置」中维护平台级工具权限档位（只读/完整读写）、会话保留天数与知识库索引重建。</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 06 -->
+      <section class="card" id="ai-assistant">
+        <div class="section-header">
+          <span class="section-tag">06</span>
+          <h2>内置 AI 协同助手与个人模型配置</h2>
+        </div>
+        <p class="lead">
+          点击左侧工作台视图中的<strong>「AI 助手」</strong>即可使用内置智能协同工作台。系统不设统一兜底模型，<strong>每位成员完全自主管理个人多套模型 API Key</strong>（Fernet 加密隔离存储），直连工单系统工具、知识库与联网检索。
+        </p>
+        <div class="grid-2">
+          <div class="mini-box">
+            <h3>全员自主配置 &amp; 多模型一键切换</h3>
+            <ul>
+              <li>点击 AI 助手右上角<strong>「AI 配置」</strong>，在「我的模型」中可按厂商预设一键配置 API Key 并测试连通性。</li>
+              <li><strong>国内主流模型：</strong>DeepSeek、通义千问（阿里云百炼）、智谱清言（按量/Coding Plan）、火山方舟（豆包）、月之暗面（Kimi）、硅基流动、MiniMax、腾讯混元。</li>
+              <li><strong>国外主流模型：</strong>OpenAI、Anthropic（Claude 原生协议）、Google Gemini、xAI（Grok）、OpenRouter，以及自定义 / 本地 Ollama、vLLM、OneAPI 网关。</li>
+              <li>支持保存多套个人模型，在输入框下方下拉菜单中可随时<strong>一键切换当前对话模型</strong>。</li>
+            </ul>
+          </div>
+          <div class="mini-box">
+            <h3>核心对话闭环（P0 能力）</h3>
+            <ul>
+              <li><strong>流式输出与多轮对话：</strong>实时逐字输出、支持中断停止、历史会话搜索/置顶/重命名/删除。</li>
+              <li><strong>Markdown 与代码渲染：</strong>支持表格、外链、引用块及代码块语言标头与<strong>一键复制代码</strong>。</li>
+              <li><strong>文件上传问答：</strong>点击 <code>📎 上传文件</code> 支持 TXT / MD / JSON / CSV / LOG / 代码 / PDF（≤5MB）解析问答。</li>
+              <li><strong>联网搜索 &amp; 引用溯源：</strong>支持开启 <code>🌐 联网搜索</code> 检索公开资料，与工单查询、知识库检索结果一同在回复底部展示<strong>「引用溯源」</strong>，并支持复制、👍 点赞 / 👎 点踩反馈。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="grid-3" style="margin-top: 14px;">
+          <div class="mini-box">
+            <h3>⚡ 快捷指令（Slash Commands）</h3>
+            <p>输入框键入 <code>/</code> 或点击<strong>「指令模板」</strong>，可用键盘快速插入 <code>/待办</code>、<code>/排期</code>、<code>/拆解</code>、<code>/日报</code>、<code>/联网</code>、<code>/代码审查</code>、<code>/总结</code>、<code>/翻译</code> 等模板。</p>
+          </div>
+          <div class="mini-box">
+            <h3>💡 长期跨会话记忆</h3>
+            <p>点击右上角<strong>「长期记忆」</strong>可维护回复偏好、负责项目与个人背景（也可在对话中直接说「记住…」自动保存），跨所有新会话自动生效。</p>
+          </div>
+          <div class="mini-box">
+            <h3>🎤 语音转文字输入</h3>
+            <p>点击输入框右侧<strong>「语音输入」</strong>，调用浏览器原生中文语音识别实时转写为文本，适合快速录入需求与排查记录。</p>
+          </div>
+        </div>
+        <div class="callout callout-ok">
+          <strong>写操作二次确认安全机制：</strong>
+          <div>AI 助手执行查询工单、查知识库、联网搜索等只读操作时自动完成；执行认领、开始处理、添加评论、标记已解决、拆解子工单等写操作时，会弹出<strong>人工二次确认卡片</strong>，确认后才会真正写入，且同样禁止直接关闭工单。</div>
+        </div>
+      </section>
+
+      <!-- 07 -->
+      <section class="card" id="agent">
+        <div class="section-header">
+          <span class="section-tag">07</span>
+          <h2>企微机器人「极简2号」与 Claude Code MCP</h2>
+        </div>
+        <div class="grid-2">
+          <div class="mini-box">
+            <h3>企微任务卡片 &amp; 私聊命令</h3>
+            <ul>
+              <li><strong>精准节点免登卡片：</strong>工单新建、编辑、正向流转或驳回时，严格向下一环节目标人员推送卡片（自定义流转显式指定人时优先通知指定人），每张卡片附带本人免登直达链接且防重仅推一次。</li>
+              <li><strong>公共项目兜底建单：</strong>未关联任何业务项目的员工在极简2号新建 Bug 时，会自动落入<strong>「公共项目（待分派）」</strong>，不会暴露其他业务项目名称，也不再被「没有可建单的项目」拦截。</li>
+              <li><strong>私聊查询与操作命令（无 <code>/</code> 前缀）：</strong>默认同时覆盖<strong>我负责的 + 我报告的</strong>工单（<code>scope=involved</code>）；支持 <code>我的待办</code> / <code>工单</code>、<code>工单类型</code>、<code>工单详情 14</code>（兼容 <code>APP-109</code>）、<code>工单新建</code>，以及 <code>开始处理 / 已修复 / 关闭 / 重开</code>。</li>
+            </ul>
+          </div>
+          <div class="mini-box">
+            <h3>Claude Code / Codex MCP 接入</h3>
+            <div class="callout callout-warn" style="margin-top: 6px; margin-bottom: 10px; flex-direction: column; gap: 6px;">
+              <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 8px;">
+                <strong>⚡ 特别提醒 · 一键接入命令（内网 HTTPS 地址）</strong>
+                <button
+                  onclick="navigator.clipboard && navigator.clipboard.writeText('claude mcp add --transport http --scope user ticket-patch https://<your-domain>/mcp').then(() => { this.textContent = '已复制 ✓'; setTimeout(() => { this.textContent = '复制命令'; }, 1600); })"
+                  style="cursor: pointer; border: 1px solid #f59e0b; background: #ffffff; color: #b45309; border-radius: 7px; padding: 2px 9px; font-size: 11px; font-weight: 700;"
+                  type="button"
+                >
+                  复制命令
+                </button>
+              </div>
+              <code style="display: block; width: 100%; padding: 8px 10px; background: #ffffff; border: 1px solid #fde68a; border-radius: 8px; color: #0f172a; word-break: break-all; font-size: 12px;">
+                claude mcp add --transport http --scope user ticket-patch https://&lt;your-domain&gt;/mcp
+              </code>
+              <span style="font-size: 12px;">请务必使用上述正式内网 HTTPS 地址（需在公司内网环境下访问），执行后在会话中输入 <code>/mcp</code> 完成 OAuth 2.1 浏览器登录授权。</span>
+            </div>
+            <ul>
+              <li>授权登录直接复用极简管理系统账号密码，完成后即可在 Claude Code / Codex 中直连工单系统。</li>
+              <li>AI 可查待办、认领、读全上下文、写进展、拆子单、标记已解决；<strong>MCP 禁止直接关闭工单</strong>，验收关闭保留给人工，完整步骤见文档 <code>docs/Claude_Code_MCP_接入使用指南.html</code>。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="callout callout-ok">
+          <strong>数据一致性保障：</strong>
+          <div>Web 工作台、企微机器人与 AI MCP 三端共用同一套业务服务、乐观锁（<code>If-Match</code>）与幂等键机制，并发操作不会静默覆盖，所有动作均在工单时间轴留痕来源渠道。</div>
+        </div>
+      </section>
+
+      <!-- 08 -->
+      <section class="card" id="community">
+        <div class="section-header">
+          <span class="section-tag">08</span>
+          <h2>AI 技术交流</h2>
+        </div>
+        <div class="community">
+          <div class="qr-card">
+            <img alt="AI 技术交流群二维码" src="./onboarding-ai-qr.jpg" />
+            <span>扫码加入交流群</span>
+          </div>
+          <div>
+            <div class="community-slogan">把 AI 从话题，变成<em>可交付的生产力</em>。</div>
+            <p class="community-desc">
+              与一线工程师同行，共同探讨大模型落地、Agent 工程化与 DDD 架构实践。本手册中「企微机器人 × Claude Code MCP」的完整实现经验与踩坑记录，也在这里持续沉淀——欢迎扫码加入，让每一次实践都有回响。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 09 -->
+      <section class="card" id="faq">
+        <div class="section-header">
+          <span class="section-tag">09</span>
+          <h2>快捷键速查与常见问题 FAQ</h2>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 140px;">快捷键</th>
+              <th>触发效果</th>
+              <th>适用场景</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><kbd>/</kbd></td>
+              <td>快速聚焦顶部全局搜索框（支持搜主键 <code>#ID</code>、旧编号、标题、描述）</td>
+              <td>工单列表 / 甘特图 / 统计看板</td>
+            </tr>
+            <tr>
+              <td><kbd>/</kbd>（输入框内）</td>
+              <td>唤起 AI 快捷指令与提示词模板菜单（支持 <kbd>↑</kbd><kbd>↓</kbd> 选择、<kbd>Enter</kbd> 插入）</td>
+              <td>AI 助手对话输入框</td>
+            </tr>
+            <tr>
+              <td><kbd>ESC</kbd></td>
+              <td>依次关闭当前打开的编辑抽屉、详情抽屉、AI 配置抽屉或弹窗</td>
+              <td>全局</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div style="margin-top: 18px;">
+          <details>
+            <summary>普通成员可以直接使用 AI 助手吗？怎么配置自己的大模型 API Key？</summary>
+            <p>可以。进入左侧「AI 助手」后，点击顶部右上角<strong>「AI 配置」</strong>，选择国内（DeepSeek / 通义千问 / 智谱 / 豆包 / Kimi 等）或国外（OpenAI / Claude / Gemini / Grok / OpenRouter 等）厂商预设，填入个人 API Key 后可先点「测试连通性」，再点「保存并启用」即可使用。每位成员的密钥均采用 Fernet 加密隔离存储，互不可见。</p>
+          </details>
+          <details>
+            <summary>AI 助手执行工单修改安全吗？会不会误关闭工单？</summary>
+            <p>安全。AI 助手严格遵守当前登录人的数据隔离权限，只读查询直接返回结果；所有写操作（认领、评论、标记解决、拆解子单等）均会暂停并弹出<strong>二次确认卡片</strong>，需你点击「确认执行」后才会生效。同时系统禁止 AI 直接关闭工单，最终验收关闭保留给人工操作。</p>
+          </details>
+          <details>
+            <summary>新同事还没有关联任何业务项目，在极简2号里能新建 Bug 吗？</summary>
+            <p>可以。系统默认内置<strong>「公共项目（待分派）」（代码 <code>PUB</code>）</strong>作为兜底建单入口：未关联任何业务项目的在职员工在极简2号新建 Bug 时，表单会自动展示该公共项目并允许直接提交，不会暴露其他业务项目名称；提交后作为报告人仍可在极简2号正常查到并跟进这条 Bug。</p>
+          </details>
+          <details>
+            <summary>工单和项目编号变成了 <code>#14</code>、<code>#1</code>，以前的 <code>APP-109</code> 链接还能打开吗？</summary>
+            <p>可以。当前页面与地址栏已统一采用数据库自增主键（如 <code>/issues/14</code>、<code>/projects/1</code>）展示和查询，同时后端接口与搜索框完整向后兼容历史业务编号（如 <code>APP-109</code>）及项目代码（如 <code>APP</code>）。</p>
+          </details>
+          <details>
+            <summary>为什么同事在企业微信里没有收到工单推送卡片（报 WeCom 846607）？</summary>
+            <p>企业微信智能机器人要求<strong>接收人必须先在企微里主动给「极简2号」私聊发过至少一条消息</strong>（如「你好」）以激活私聊会话；未激活时企微会返回 <code>errcode 846607</code> 拦截推送。另外请确认项目对应下一状态节点已挂入在职真实员工。</p>
+          </details>
+          <details>
+            <summary>为什么我在左侧看不到「配置管理（人员/标签/状态管理）」菜单？</summary>
+            <p>按系统权限规范，「配置管理」仅对内置超级管理员账号 <code>admin</code> 展示。普通成员和项目主负责人可使用「项目管理」管理自己关联的项目与流程节点，并可在「AI 助手」右上角自主管理个人 AI 模型配置与长期记忆。</p>
+          </details>
+          <details>
+            <summary>如何把某个项目的管理权限移交给其他同事？</summary>
+            <p>进入「项目管理」编辑该项目，在关联项目成员中勾选目标同事后，点击下方人员标签里的<strong>星标 ★</strong> 将其设为项目主负责人并保存，该项目及项目内工单的管理权限即自动移交。</p>
+          </details>
+          <details>
+            <summary>为什么点击「保存修改」时提示工单已被其他人修改（409 冲突）？</summary>
+            <p>系统启用了乐观锁防覆盖机制。如果在你编辑期间有其他同事或 AI Agent 更新了同一张工单，系统会拒绝覆盖并提示冲突。关闭抽屉重新打开工单即可加载最新版本继续操作。</p>
+          </details>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const links = Array.from(document.querySelectorAll('.toc a'));
+    const sections = links
+      .map((a) => document.querySelector(a.getAttribute('href')))
+      .filter(Boolean);
+    const updateActive = () => {
+      let current = sections[0];
+      for (const sec of sections) {
+        if (sec.getBoundingClientRect().top <= 120) current = sec;
+      }
+      links.forEach((a) => {
+        a.classList.toggle('active', current && a.getAttribute('href') === '#' + current.id);
+      });
+    };
+    window.addEventListener('scroll', updateActive, { passive: true });
+    updateActive();
+  </script>
+</body>
+</html>

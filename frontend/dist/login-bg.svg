@@ -1,0 +1,222 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <!-- Deep Enterprise Midnight Sky -->
+    <linearGradient id="skyBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#05091a" />
+      <stop offset="42%" stop-color="#0b1538" />
+      <stop offset="75%" stop-color="#0f1d4a" />
+      <stop offset="100%" stop-color="#060c22" />
+    </linearGradient>
+
+    <!-- Warm Sunrise Core ("前路有光") -->
+    <radialGradient id="sunriseCore" cx="31%" cy="56%" r="36%">
+      <stop offset="0%" stop-color="#fffbeb" stop-opacity="1" />
+      <stop offset="14%" stop-color="#fde68a" stop-opacity="0.92" />
+      <stop offset="34%" stop-color="#f59e0b" stop-opacity="0.55" />
+      <stop offset="62%" stop-color="#ea580c" stop-opacity="0.18" />
+      <stop offset="100%" stop-color="#0b1538" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Cloud Star Glow -->
+    <radialGradient id="cloudGlow" cx="46%" cy="42%" r="16%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="1" />
+      <stop offset="18%" stop-color="#bae6fd" stop-opacity="0.78" />
+      <stop offset="45%" stop-color="#6366f1" stop-opacity="0.32" />
+      <stop offset="100%" stop-color="#0b1538" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Aurora Ribbon Gradients -->
+    <linearGradient id="aurora1" x1="0%" y1="50%" x2="100%" y2="20%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0" />
+      <stop offset="35%" stop-color="#6366f1" stop-opacity="0.32" />
+      <stop offset="65%" stop-color="#a855f7" stop-opacity="0.28" />
+      <stop offset="85%" stop-color="#2dd4bf" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#0f172a" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="aurora2" x1="10%" y1="80%" x2="90%" y2="10%">
+      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0" />
+      <stop offset="40%" stop-color="#38bdf8" stop-opacity="0.22" />
+      <stop offset="70%" stop-color="#818cf8" stop-opacity="0.26" />
+      <stop offset="100%" stop-color="#060c22" stop-opacity="0" />
+    </linearGradient>
+
+    <!-- Luminous Golden Road ("前路有光") -->
+    <linearGradient id="roadMain" x1="28%" y1="100%" x2="45%" y2="56%">
+      <stop offset="0%" stop-color="#78350f" stop-opacity="0.55" />
+      <stop offset="30%" stop-color="#d97706" stop-opacity="0.82" />
+      <stop offset="68%" stop-color="#fcd34d" stop-opacity="0.95" />
+      <stop offset="100%" stop-color="#fffbeb" stop-opacity="1" />
+    </linearGradient>
+    <linearGradient id="roadGlow" x1="30%" y1="100%" x2="44%" y2="55%">
+      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.18" />
+      <stop offset="60%" stop-color="#fde68a" stop-opacity="0.65" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.95" />
+    </linearGradient>
+
+    <!-- Protective Guardian Shield ("身后有我") -->
+    <linearGradient id="shieldStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fef3c7" stop-opacity="0.95" />
+      <stop offset="45%" stop-color="#fbbf24" stop-opacity="0.78" />
+      <stop offset="100%" stop-color="#818cf8" stop-opacity="0.45" />
+    </linearGradient>
+    <linearGradient id="shieldFill" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.18" />
+      <stop offset="55%" stop-color="#f59e0b" stop-opacity="0.09" />
+      <stop offset="100%" stop-color="#6366f1" stop-opacity="0.02" />
+    </linearGradient>
+
+    <!-- Horizon Water / Reflection -->
+    <linearGradient id="seaBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0f1d45" stop-opacity="0.92" />
+      <stop offset="35%" stop-color="#08112b" stop-opacity="0.97" />
+      <stop offset="100%" stop-color="#030714" stop-opacity="1" />
+    </linearGradient>
+
+    <!-- Right side subtle vignette for crisp login card contrast -->
+    <linearGradient id="rightCalm" x1="45%" y1="50%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#05091a" stop-opacity="0" />
+      <stop offset="55%" stop-color="#05091a" stop-opacity="0.38" />
+      <stop offset="100%" stop-color="#040817" stop-opacity="0.72" />
+    </linearGradient>
+
+    <filter id="softBlur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="18" />
+    </filter>
+    <filter id="glowBlur" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="6" result="b" />
+      <feMerge>
+        <feMergeNode in="b" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+
+    <!-- Shield dot matrix pattern -->
+    <pattern id="shieldDots" width="14" height="14" patternUnits="userSpaceOnUse">
+      <circle cx="7" cy="7" r="1.2" fill="#fde68a" fill-opacity="0.32" />
+    </pattern>
+  </defs>
+
+  <!-- 1. Sky Backdrop -->
+  <rect width="1920" height="1080" fill="url(#skyBg)" />
+
+  <!-- 2. Flowing Aurora Ribbons -->
+  <path d="M 120 520 Q 520 260 980 350 T 1820 220 L 1920 420 Q 1380 500 940 460 T 160 610 Z" fill="url(#aurora1)" filter="url(#softBlur)" />
+  <path d="M 280 560 Q 740 340 1220 420 T 1920 340 L 1920 540 Q 1360 580 860 530 T 260 640 Z" fill="url(#aurora2)" filter="url(#softBlur)" />
+
+  <!-- 3. Sunrise Atmospheric Glow ("前路有光") -->
+  <ellipse cx="590" cy="605" rx="680" ry="420" fill="url(#sunriseCore)" />
+
+  <!-- 4. Distant Horizon Reflection Plane -->
+  <rect x="0" y="600" width="1920" height="480" fill="url(#seaBg)" />
+  <ellipse cx="590" cy="605" rx="520" ry="38" fill="#fde68a" fill-opacity="0.22" filter="url(#softBlur)" />
+
+  <!-- 5. Guardian Tech Shield Behind Horizon ("身后有我") -->
+  <g transform="translate(260, 145)">
+    <!-- Outer luminous halo -->
+    <path d="M 260 12 C 350 76 435 92 496 100 L 496 290 C 496 445 390 548 260 608 C 130 548 24 445 24 290 L 24 100 C 85 92 170 76 260 12 Z"
+          fill="url(#shieldFill)" stroke="url(#shieldStroke)" stroke-width="2.5" filter="url(#glowBlur)" />
+    <!-- Inner dot-matrix energy shield -->
+    <path d="M 260 36 C 340 94 418 109 474 116 L 474 286 C 474 426 378 521 260 578 C 142 521 46 426 46 286 L 46 116 C 102 109 180 94 260 36 Z"
+          fill="url(#shieldDots)" stroke="#fde68a" stroke-opacity="0.4" stroke-width="1.2" />
+    <!-- Constellation support network around shield -->
+    <g stroke="#fde68a" stroke-opacity="0.34" stroke-width="1">
+      <line x1="-80" y1="180" x2="24" y2="100" />
+      <line x1="24" y1="100" x2="145" y2="48" />
+      <line x1="260" y1="12" x2="380" y2="62" />
+      <line x1="496" y1="100" x2="610" y2="165" />
+      <line x1="610" y1="165" x2="545" y2="305" />
+      <line x1="496" y1="290" x2="545" y2="305" />
+      <line x1="-45" y1="315" x2="24" y2="290" />
+      <line x1="95" y1="420" x2="260" y2="360" />
+      <line x1="260" y1="360" x2="415" y2="410" />
+    </g>
+    <g fill="#fef3c7">
+      <circle cx="-80" cy="180" r="2.6" opacity="0.7" />
+      <circle cx="24" cy="100" r="3.2" opacity="0.9" />
+      <circle cx="260" cy="12" r="3.8" opacity="0.95" />
+      <circle cx="496" cy="100" r="3.2" opacity="0.9" />
+      <circle cx="610" cy="165" r="2.6" opacity="0.7" />
+      <circle cx="545" cy="305" r="2.4" opacity="0.65" />
+      <circle cx="-45" cy="315" r="2.2" opacity="0.6" />
+      <circle cx="260" cy="360" r="3.2" opacity="0.75" />
+    </g>
+  </g>
+
+  <!-- 6. Futuristic Glass Cable-Stayed Bridge & Horizon Architecture -->
+  <g stroke="#e0f2fe" stroke-opacity="0.35" stroke-width="1.2" fill="none">
+    <!-- Left bridge span -->
+    <path d="M 0 600 L 1920 600" stroke="#93c5fd" stroke-opacity="0.3" stroke-width="1.5" />
+    <path d="M 110 600 L 140 430 L 175 600" stroke-opacity="0.4" />
+    <line x1="140" y1="430" x2="20" y2="600" stroke-opacity="0.22" />
+    <line x1="140" y1="430" x2="260" y2="600" stroke-opacity="0.24" />
+    <line x1="140" y1="430" x2="320" y2="600" stroke-opacity="0.18" />
+    <!-- Center Cloud Spire & Cables -->
+    <line x1="885" y1="452" x2="885" y2="600" stroke="#e0f2fe" stroke-opacity="0.75" stroke-width="2" />
+    <line x1="885" y1="472" x2="730" y2="600" stroke-opacity="0.34" />
+    <line x1="885" y1="482" x2="765" y2="600" stroke-opacity="0.3" />
+    <line x1="885" y1="494" x2="800" y2="600" stroke-opacity="0.26" />
+    <line x1="885" y1="472" x2="1040" y2="600" stroke-opacity="0.34" />
+    <line x1="885" y1="482" x2="1005" y2="600" stroke-opacity="0.3" />
+    <line x1="885" y1="494" x2="970" y2="600" stroke-opacity="0.26" />
+  </g>
+
+  <!-- 7. Cloud North Star Beacon ("极简") -->
+  <g transform="translate(885, 442)">
+    <circle cx="0" cy="0" r="145" fill="url(#cloudGlow)" />
+    <g filter="url(#glowBlur)">
+      <!-- 4-point Cloud Star -->
+      <path d="M 0 -54 L 6 -6 L 54 0 L 6 6 L 0 54 L -6 6 L -54 0 L -6 -6 Z" fill="#ffffff" />
+      <path d="M 0 -26 L 4 -4 L 26 0 L 4 4 L 0 26 L -4 4 L -26 0 L -4 -4 Z" fill="#e0f2fe" transform="rotate(45)" opacity="0.75" />
+    </g>
+    <circle cx="0" cy="0" r="6" fill="#ffffff" />
+  </g>
+
+  <!-- 8. Radiant Golden Highway Sweeping Toward the Light ("前路有光") -->
+  <g>
+    <!-- Wide warm ground reflection -->
+    <path d="M -80 1080 C 310 920 570 770 845 600 L 892 600 C 690 775 960 920 1320 1080 Z"
+          fill="url(#roadGlow)" opacity="0.32" filter="url(#softBlur)" />
+    <!-- Primary luminous road -->
+    <path d="M -40 1080 C 340 905 605 760 855 600 L 882 600 C 675 768 890 912 1210 1080 Z"
+          fill="url(#roadMain)" opacity="0.92" />
+    <!-- Crisp glowing road edges -->
+    <path d="M -40 1080 C 340 905 605 760 855 600" fill="none" stroke="#fef3c7" stroke-width="3.2" stroke-opacity="0.9" filter="url(#glowBlur)" />
+    <path d="M 1210 1080 C 890 912 675 768 882 600" fill="none" stroke="#fde68a" stroke-width="2.4" stroke-opacity="0.78" filter="url(#glowBlur)" />
+    <!-- Center light streams -->
+    <path d="M 520 1080 C 595 900 660 760 868 600" fill="none" stroke="#ffffff" stroke-width="2" stroke-opacity="0.72" />
+    <path d="M 300 1080 C 460 900 630 760 863 600" fill="none" stroke="#fef08a" stroke-width="1.4" stroke-opacity="0.55" />
+    <path d="M 790 1080 C 740 905 690 765 874 600" fill="none" stroke="#fef08a" stroke-width="1.4" stroke-opacity="0.52" />
+    <!-- Horizon sunrise burst -->
+    <ellipse cx="590" cy="600" rx="145" ry="26" fill="#fffbeb" opacity="0.88" filter="url(#softBlur)" />
+  </g>
+
+  <!-- 9. Starfield & Floating Light Dust -->
+  <g fill="#ffffff">
+    <circle cx="140" cy="120" r="1.6" opacity="0.7" />
+    <circle cx="265" cy="84" r="1.2" opacity="0.55" />
+    <circle cx="420" cy="160" r="1.8" opacity="0.65" />
+    <circle cx="640" cy="98" r="1.4" opacity="0.6" />
+    <circle cx="810" cy="145" r="2.0" opacity="0.75" />
+    <circle cx="960" cy="210" r="1.5" opacity="0.6" />
+    <circle cx="1140" cy="125" r="1.8" opacity="0.7" />
+    <circle cx="1320" cy="180" r="1.3" opacity="0.55" />
+    <circle cx="1490" cy="95" r="1.7" opacity="0.65" />
+    <circle cx="1680" cy="165" r="1.4" opacity="0.5" />
+    <circle cx="1810" cy="110" r="1.8" opacity="0.6" />
+    <circle cx="1220" cy="310" r="1.5" opacity="0.45" />
+    <circle cx="1050" cy="265" r="1.3" opacity="0.5" />
+    <circle cx="715" cy="275" r="1.6" opacity="0.6" />
+  </g>
+  <g fill="#fde68a">
+    <circle cx="940" cy="720" r="2.0" opacity="0.6" />
+    <circle cx="985" cy="775" r="1.5" opacity="0.5" />
+    <circle cx="1040" cy="830" r="2.2" opacity="0.45" />
+    <circle cx="890" cy="860" r="1.6" opacity="0.55" />
+    <circle cx="1115" cy="910" r="1.8" opacity="0.4" />
+    <circle cx="440" cy="790" r="1.8" opacity="0.5" />
+    <circle cx="380" cy="845" r="1.4" opacity="0.45" />
+  </g>
+
+  <!-- 10. Calm Right-Side Overlay for Enterprise Login Card Readability -->
+  <rect width="1920" height="1080" fill="url(#rightCalm)" />
+</svg>

@@ -1,0 +1,135 @@
+# Maven
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+
+# Java
+*.class
+*.jar
+*.war
+*.ear
+*.nar
+*.log
+hs_err_pid*
+replay_pid*
+crmeb-jdk.tar
+
+# IntelliJ IDEA
+.idea/
+*.xml
+*.iml
+*.iws
+*.ipr
+out/
+
+
+# Eclipse
+.project
+.classpath
+.settings/
+.metadata/
+bin/
+tmp/
+/tools
+
+./idea/*
+
+# VS Code
+.vscode/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Linux
+*~
+.idea/*
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Git worktrees
+.worktrees/
+
+# Claude Code
+# 团队规范文件（.claude/*.md）入库，本地配置/状态不入库
+.claude/settings.local.json
+.claude/scheduled_tasks.lock
+.claude/skills/
+.claude/sessions/
+.claude/todos/
+.claude/*.jsonl
+.agents/
+.codegraph/
+skills-lock.json
+
+# Handoff 归档（自动生成，不提交）
+handoff/archive/
+
+.claude-design/*
+# 文档（默认不提交到仓库，仅公开 PROMOTION.md）
+docs/*
+!docs/PROMOTION.md
+# speckit 设计文档（仅仓库根 specs/，不提交）
+/specs/
+# speckit 工具目录（模板/脚本，各成员自行 init）
+.specify/
+
+# Docker
+docker-compose.override.yml
+
+# 环境配置
+*.env
+*.env.dev
+*.env.test
+*.env.local
+*.env.production
+
+# 日志
+logs/
+*.log.*
+
+# 打包
+*.tar.gz
+*.zip
+*.tgz
+graphify-out/*
+
+# Node
+node_modules/
+
+# playwright-mcp
+.playwright-mcp/
+
+.mcp.json
+
+.idea/jarRepositories.xml
+crmeb_log/*
+
+iot-shop/crmeb-admin/crmeb_log/*
+
+iot-shop/crmeb-front/crmeb_log/*
+
+# task 任务目录（不提交）
+/task/
+# 内嵌 SQLite 运行期数据文件（不提交到 Git）
+data/*.db
+data/*.db-wal
+data/*.db-shm
+backend/data/*.db
+backend/data/*.db-wal
+backend/data/*.db-shm
+
+# Python 字节码缓存（不提交到 Git）
+__pycache__/
+*.py[cod]
